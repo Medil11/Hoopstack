@@ -28,5 +28,6 @@ select
     turnovers::int as tov,
     fouls::int as pf,
     "plusMinus"::int as plus_minus,
-    "date" as game_date
+    "date" as game_date,
+    _loaded_at  -- when flatten wrote the day: drives the incremental facts
 from {{ source('espn', 'player_box') }}

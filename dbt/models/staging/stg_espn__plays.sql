@@ -35,5 +35,6 @@ select
     case when coord_x > -1000000 then coord_x end as coord_x,  -- free throws and non-shots carry a -2147483xx sentinel
     case when coord_y > -1000000 then coord_y end as coord_y,
     wallclock::timestamptz at time zone 'UTC' as wallclock_utc,
-    "date" as game_date
+    "date" as game_date,
+    _loaded_at  -- when flatten wrote the day: drives the incremental facts
 from plays

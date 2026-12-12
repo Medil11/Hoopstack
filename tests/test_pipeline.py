@@ -61,7 +61,8 @@ def test_flatten_one_game(tmp_path):
 
 
 def test_dbt_build(tmp_path, monkeypatch):
-    """Models build and every dbt data test passes on the recorded game."""
+    """Models build and every dbt test passes on the recorded game, then again incrementally after a re-run day."""
+    import duckdb
     from dbt.cli.main import dbtRunner
 
     test_flatten_one_game(tmp_path)
@@ -69,5 +70,14 @@ def test_dbt_build(tmp_path, monkeypatch):
     monkeypatch.setenv("NBAWH_DUCKDB", (tmp_path / "nba.duckdb").as_posix())
     project = str(Path(__file__).parents[1] / "dbt")
     args = ["build", "--project-dir", project, "--profiles-dir", project, "--target-path", str(tmp_path / "target")]
-    res = dbtRunner().invoke([*args, "--no-partial-parse", "--quiet"])
-    assert res.success, res.exception
+    build = lambda: dbtRunner().invoke([*args, "--no-partial-parse", "--quiet"])
+    assert (res := build()).success, res.exception
+
+    flatten_day(str(tmp_path), DAY)  # re-run the day: new _loaded_at, same rows
+    assert (res := build()).success, res.exception  # incremental this time
+    loaded = pq.read_table(tmp_path / f"parquet/plays/date={DAY}/data.parquet").column("_loaded_at")[0].as_py()
+    with duckdb.connect(str(tmp_path / "nba.duckdb")) as db:  # same config as dbt's connection, still open in-process
+        for t, n in (("fct_plays", 545), ("fct_player_games", 26)):  # rows replaced, not duplicated
+            assert db.sql(f"select count(*), min(_loaded_at), max(_loaded_at) from {t}").fetchall() == [
+                (n, loaded, loaded)
+            ]
