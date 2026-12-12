@@ -1,0 +1,60 @@
+"""Land + flatten against a recorded ESPN day (2021-10-25), no network."""
+
+import gzip
+from datetime import date
+from pathlib import Path
+
+import pyarrow.parquet as pq
+
+from nbawh.flatten import flatten_day
+from nbawh.land import land_day
+
+FIX = Path(__file__).parent / "fixtures"
+DAY = date(2021, 10, 25)
+GAME = "401359865"  # BOS @ CHA, 140-129 OT
+
+
+class FakeEspn:
+    def __init__(self):
+        self.calls = []
+
+    def scoreboard(self, day):
+        self.calls.append("scoreboard")
+        return gzip.decompress((FIX / "scoreboard_20211025.json.gz").read_bytes())
+
+    def summary(self, event_id):
+        self.calls.append(event_id)
+        return gzip.decompress((FIX / f"summary_{GAME}.json.gz").read_bytes())
+
+
+def test_land_is_idempotent(tmp_path):
+    client = FakeEspn()
+    ids = land_day(client, str(tmp_path), DAY)
+    assert len(ids) == 9 and len(client.calls) == 10  # scoreboard + 9 finished games
+    land_day(client, str(tmp_path), DAY)
+    assert len(client.calls) == 11  # second run: scoreboard only, summaries already landed
+    land_day(client, str(tmp_path), DAY, force=True)
+    assert len(client.calls) == 21
+
+
+def test_flatten_one_game(tmp_path):
+    root = str(tmp_path)
+    land_day(FakeEspn(), root, DAY)
+    for f in (tmp_path / f"raw/summary/date={DAY}").glob("*.json.gz"):  # keep the one real summary
+        if f.name != f"{GAME}.json.gz":
+            f.unlink()
+    counts = flatten_day(root, DAY)
+    assert counts["games"] == 1 and counts["team_box"] == 2 and counts["plays"] == 545
+
+    t = lambda name: pq.read_table(tmp_path / f"parquet/{name}/date={DAY}/data.parquet").to_pylist()
+    game = t("games")[0]
+    assert (game["season_year"], game["season_type"], game["periods"]) == (2022, 2, 5)
+
+    players = t("player_box")
+    played = [p for p in players if not p["did_not_play"]]
+    for side in ("home", "away"):  # player points add up to the final score
+        team = game[f"{side}_team_id"]
+        assert sum(int(p["points"]) for p in played if p["team_id"] == team) == int(game[f"{side}_score"])
+    assert all(p.get("points") is None for p in players if p["did_not_play"])
+
+    assert flatten_day(root, DAY) == counts  # re-running rewrites the same rows

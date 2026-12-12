@@ -1,0 +1,19 @@
+[project]
+name = "nbawh"
+version = "0.1.0"
+description = "NBA data warehouse: ESPN -> raw JSON -> Parquet -> dbt"
+requires-python = ">=3.11"
+dependencies = ["requests>=2.31", "fsspec>=2024.2", "pyarrow>=15"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5", "tzdata"]  # tzdata: Windows has no time zone database for pyarrow
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.ruff]
+line-length = 120
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
