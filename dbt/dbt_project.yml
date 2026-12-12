@@ -1,0 +1,11 @@
+name: nba
+profile: nba
+
+models:
+  nba:
+    staging: {+materialized: view}
+    marts: {+materialized: table}
+
+seeds:
+  nba:
+    +column_types: {team_id: varchar}

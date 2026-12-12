@@ -1,0 +1,13 @@
+sources:
+  - name: espn
+    description: Parquet written by `python -m nbawh`, one folder per table and scoreboard date. Values as ESPN sent them.
+    config:
+      meta:
+        external_location: >-
+          read_parquet('{{ env_var('NBAWH_PARQUET', '../data/parquet') }}/{name}/*/*.parquet',
+          hive_partitioning = true, union_by_name = true)
+    tables:
+      - name: games
+      - name: team_box
+      - name: player_box
+      - name: plays

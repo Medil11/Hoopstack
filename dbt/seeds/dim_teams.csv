@@ -1,0 +1,31 @@
+team_id,abbreviation,name,conference,division
+1,ATL,Atlanta Hawks,East,Southeast
+2,BOS,Boston Celtics,East,Atlantic
+3,NO,New Orleans Pelicans,West,Southwest
+4,CHI,Chicago Bulls,East,Central
+5,CLE,Cleveland Cavaliers,East,Central
+6,DAL,Dallas Mavericks,West,Southwest
+7,DEN,Denver Nuggets,West,Northwest
+8,DET,Detroit Pistons,East,Central
+9,GS,Golden State Warriors,West,Pacific
+10,HOU,Houston Rockets,West,Southwest
+11,IND,Indiana Pacers,East,Central
+12,LAC,LA Clippers,West,Pacific
+13,LAL,Los Angeles Lakers,West,Pacific
+14,MIA,Miami Heat,East,Southeast
+15,MIL,Milwaukee Bucks,East,Central
+16,MIN,Minnesota Timberwolves,West,Northwest
+17,BKN,Brooklyn Nets,East,Atlantic
+18,NY,New York Knicks,East,Atlantic
+19,ORL,Orlando Magic,East,Southeast
+20,PHI,Philadelphia 76ers,East,Atlantic
+21,PHX,Phoenix Suns,West,Pacific
+22,POR,Portland Trail Blazers,West,Northwest
+23,SAC,Sacramento Kings,West,Pacific
+24,SA,San Antonio Spurs,West,Southwest
+25,OKC,Oklahoma City Thunder,West,Northwest
+26,UTAH,Utah Jazz,West,Northwest
+27,WSH,Washington Wizards,East,Southeast
+28,TOR,Toronto Raptors,East,Atlantic
+29,MEM,Memphis Grizzlies,West,Southwest
+30,CHA,Charlotte Hornets,East,Southeast

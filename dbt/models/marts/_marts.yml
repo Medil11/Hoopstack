@@ -1,0 +1,70 @@
+models:
+  - name: fct_games
+    description: One row per real NBA game (regular season, play-in, playoffs).
+    columns:
+      - name: game_id
+        data_tests: [unique, not_null]
+      - name: season_type
+        data_tests:
+          - accepted_values: {arguments: {values: [2, 3, 5]}}
+      - name: home_team_id
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_teams'), field: team_id}}
+      - name: away_team_id
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_teams'), field: team_id}}
+      - name: home_score
+        data_tests: [not_null]
+      - name: away_score
+        data_tests: [not_null]
+
+  - name: fct_team_games
+    description: One row per team per game, with the team box score.
+    data_tests:
+      - unique: {arguments: {column_name: "game_id || '-' || team_id"}}
+    columns:
+      - name: game_id
+        data_tests:
+          - relationships: {arguments: {to: ref('fct_games'), field: game_id}}
+      - name: team_id
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_teams'), field: team_id}}
+
+  - name: fct_player_games
+    description: One row per player per game. Stats are null when did_not_play.
+    data_tests:
+      - unique: {arguments: {column_name: "game_id || '-' || athlete_id"}}
+    columns:
+      - name: game_id
+        data_tests:
+          - relationships: {arguments: {to: ref('fct_games'), field: game_id}}
+      - name: athlete_id
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_players'), field: athlete_id}}
+      - name: team_id
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_teams'), field: team_id}}
+
+  - name: fct_plays
+    description: One row per play-by-play event. Order plays by game_seconds_elapsed, then sequence_number (ESPN appends late plays with higher numbers).
+    columns:
+      - name: play_id
+        data_tests: [unique, not_null]
+      - name: game_id
+        data_tests:
+          - relationships: {arguments: {to: ref('fct_games'), field: game_id}}
+      - name: game_seconds_elapsed
+        data_tests: [not_null]
+
+  - name: dim_players
+    columns:
+      - name: athlete_id
+        data_tests: [unique, not_null]
+
+seeds:
+  - name: dim_teams
+    description: The 30 franchises, with ESPN team ids. Games with any other team (All-Star) are not real games.
+    columns:
+      - name: team_id
+        data_tests: [unique, not_null]

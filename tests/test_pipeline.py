@@ -58,3 +58,16 @@ def test_flatten_one_game(tmp_path):
     assert all(p.get("points") is None for p in players if p["did_not_play"])
 
     assert flatten_day(root, DAY) == counts  # re-running rewrites the same rows
+
+
+def test_dbt_build(tmp_path, monkeypatch):
+    """Models build and every dbt data test passes on the recorded game."""
+    from dbt.cli.main import dbtRunner
+
+    test_flatten_one_game(tmp_path)
+    monkeypatch.setenv("NBAWH_PARQUET", (tmp_path / "parquet").as_posix())
+    monkeypatch.setenv("NBAWH_DUCKDB", (tmp_path / "nba.duckdb").as_posix())
+    project = str(Path(__file__).parents[1] / "dbt")
+    args = ["build", "--project-dir", project, "--profiles-dir", project, "--target-path", str(tmp_path / "target")]
+    res = dbtRunner().invoke([*args, "--no-partial-parse", "--quiet"])
+    assert res.success, res.exception

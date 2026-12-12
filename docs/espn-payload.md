@@ -31,5 +31,7 @@ without notice, which is why every response is landed untouched before anything 
 - **Plays.** `id` is unique (24,053 of 24,053 on the test week). `participants[0]` is the shooter,
   `participants[1]` the assist (up to 3). Free throws carry a `-214748340` sentinel in `coordinate`.
   `pointsAttempted` is 0 on some made threes in 2021-22: use `scoreValue` and the text instead.
+  `sequenceNumber` is not game order: plays added later (reviews, corrections) get higher numbers although
+  they happened earlier (5 of 50 games on the test week). Order by period and clock, then `sequenceNumber`.
 - **Encoding.** Responses are UTF-8 and contain non-ASCII characters: always decode as UTF-8 (Windows defaults to cp1252).
 - **Check.** Player points add up to the final score for every game of the test week (50 of 50).

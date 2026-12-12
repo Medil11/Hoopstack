@@ -1,0 +1,8 @@
+# Paths are relative to where dbt runs (this folder); the tests point them at a temp folder.
+nba:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('NBAWH_DUCKDB', '../data/nba.duckdb') }}"
+      threads: 4
