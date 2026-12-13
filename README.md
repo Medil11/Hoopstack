@@ -6,7 +6,7 @@ Every NBA game since 2021-22, from ESPN's public API to a tested star schema, re
 
 [![Dashboard: the Standings page, with the conference leaders and their logos above the standings of both conferences](docs/dashboard.png)](https://medil11.github.io/Hoopstack/)
 
-![Architecture: ESPN API to raw JSON, Parquet, dbt staging and marts in DuckDB, orchestrated by Dagster](docs/architecture.drawio.svg)
+![How Hoopstack works: ESPN and OpenStreetMap, raw JSON, Parquet, dbt and DuckDB, then the dashboard; Hugging Face, MotherDuck and GitHub Pages keep the copies; GitHub Actions runs it every morning at 11:00 UTC](docs/architecture.drawio.svg)
 
 The image is also the draw.io diagram:
 [open it in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FMedil11%2FHoopstack%2Fmain%2Fdocs%2Farchitecture.drawio.svg), or open [`docs/architecture.drawio.svg`](docs/architecture.drawio.svg) in draw.io desktop or VS Code
