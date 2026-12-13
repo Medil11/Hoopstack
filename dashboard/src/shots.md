@@ -56,7 +56,7 @@ const pick = Generators.input(pickInput);
 const entity = mode === "Team" ? pick : (memory.player = pick);
 ```
 
-<div class="controls">${modeInput}${pickInput}${seasonInput}</div>
+<div class="controls"><div class="pills">${modeInput}</div>${pickInput}${seasonInput}</div>
 
 ```js
 const chart = shotChart({dark});

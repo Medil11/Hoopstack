@@ -1,9 +1,36 @@
-/* Framework's default theme (light/dark by system setting), plus the dashboard's shared look */
+/* One light look on every page, whatever the system setting: the hero's sky, warm-white pages, white cards */
 @import url("observablehq:default.css");
-@import url("observablehq:theme-air.css") (prefers-color-scheme: light);
-@import url("observablehq:theme-near-midnight.css") (prefers-color-scheme: dark);
+@import url("observablehq:theme-air.css");
 
-:root { --ease: cubic-bezier(0.65, 0, 0.35, 1); }
+:root {
+  --ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --theme-background: #f3f1ec;
+  --theme-background-alt: #ffffff;
+  --theme-foreground: #1b1f26;
+  --theme-foreground-focus: #2f62a8;
+  --sky: linear-gradient(180deg, #b9cfe8 0%, #d4e1ef 40%, #e9eef3 72%, #f2efe9 100%);
+  --lift: 0 8px 24px rgba(28, 40, 60, 0.06);
+  --hairline: rgba(27, 31, 38, 0.07);
+}
+/* the page's dark flag reads this, so logos and charts pick their light versions */
+:root, body { color-scheme: light; }
+
+/* Left pane: a slice of the same sky, the current page as a white card */
+#observablehq-sidebar { background: linear-gradient(180deg, #d4e1ef 0%, #e9eef3 45%, #f3f1ec 100%); border-right: none; }
+#observablehq-sidebar > ol:first-child > li > a { font: 500 18px var(--serif); color: var(--theme-foreground); }
+#observablehq-sidebar > ol:first-child::before { background: #d4e1ef; }
+#observablehq-sidebar > ol, #observablehq-sidebar > section { border-bottom-color: var(--hairline); }
+#observablehq-sidebar li a { border-radius: 10px; color: #3f4855; transition: background 150ms, color 150ms; }
+#observablehq-sidebar li a:hover { background: rgba(255, 255, 255, 0.6); color: var(--theme-foreground); }
+#observablehq-sidebar .observablehq-link-active a { background: #fff; color: var(--theme-foreground); box-shadow: var(--lift); }
+#observablehq-sidebar .observablehq-link-active::before { display: none; }
+#observablehq-sidebar hr { border-color: var(--hairline); }
+
+/* Cards: white, softly lifted, serif titles like the hero's */
+.card { background: var(--theme-background-alt); border: 1px solid var(--hairline); border-radius: 16px; box-shadow: var(--lift); padding: 20px 24px; }
+.card > h2 { font: 500 20px/1.25 var(--serif); letter-spacing: -0.01em; color: var(--theme-foreground); }
+.card > h3 { font: 400 13px/1.45 var(--sans-serif); color: var(--theme-foreground-muted); }
+.observablehq h2:not(.card h2) { font-family: var(--serif); font-weight: 500; letter-spacing: -0.01em; }
 
 .lede { color: var(--theme-foreground-muted); max-width: 640px; margin-top: 0.25rem; }
 
@@ -24,7 +51,8 @@
   transition: background 200ms, color 200ms, border-color 200ms;
 }
 .pills form > div > label:hover { border-color: var(--theme-foreground-faint); color: var(--theme-foreground); }
-.pills form > div > label:has(input:checked) { background: var(--theme-foreground-focus); border-color: var(--theme-foreground-focus); color: #fff; }
+.pills form > div > label { background: var(--theme-background-alt); border-color: var(--hairline); }
+.pills form > div > label:has(input:checked) { background: var(--theme-foreground); border-color: var(--theme-foreground); color: #fff; }
 .pills form > div > label:has(input:focus-visible) { outline: 2px solid var(--theme-foreground-focus); outline-offset: 2px; }
 
 .btn {
@@ -38,7 +66,7 @@
 /* Stat tiles */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; margin: 1rem 0; }
 .tiles .card, .stack .card { margin: 0; }
-.tile .big { display: block; font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; margin-top: 0.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .big { display: block; font-size: 2.1rem; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.2; margin-top: 0.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile .sub { font-size: 12px; color: var(--theme-foreground-muted); font-variant-numeric: tabular-nums; }
 
 .stack { display: grid; gap: 1rem; margin: 1rem 0; }
@@ -57,7 +85,7 @@
 .board td.team { max-width: 0; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .board tr:last-child td { border-bottom: none; }
 .board tbody tr { transition: background 150ms; }
-.board tbody tr:hover { background: var(--theme-foreground-faintest); }
+.board tbody tr:hover { background: rgba(47, 98, 168, 0.05); }
 .board .cut td { border-bottom: 1px dashed var(--theme-foreground-faint); }
 .rank { color: var(--theme-foreground-muted); width: 1.5rem; }
 .abbr {
@@ -89,7 +117,6 @@
 
 /* Hot and cold, the same pair as the shot chart's colors */
 :root { --hot: #ec4647; --cold: #257de0; }
-@media (prefers-color-scheme: dark) { :root { --hot: #eb6263; --cold: #338ced; } }
 
 @media (prefers-reduced-motion: reduce) {
   .observablehq > [class^="plot-"], .rise { animation: none; }
@@ -100,7 +127,7 @@
 .hero {
   position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; gap: 32px;
   min-height: 400px; margin: 8px 0 24px; padding: 40px; border-radius: 20px; color: #1b1f26; font-family: var(--sans-serif);
-  background: linear-gradient(180deg, #b9cfe8 0%, #d4e1ef 40%, #e9eef3 72%, #f2efe9 100%);
+  background: var(--sky);
   animation: hero-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .hero.no-cards { min-height: 340px; }
@@ -131,3 +158,10 @@
   .hero-card { width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .hero { animation: none; } }
+
+/* Dropdowns and search boxes in the same soft white as the cards */
+.observablehq form select, .observablehq form input[type="search"], .observablehq form input[type="number"] {
+  background: var(--theme-background-alt); border: 1px solid var(--hairline); border-radius: 10px; box-shadow: var(--lift);
+  padding: 6px 10px; font: 13px var(--sans-serif); color: var(--theme-foreground);
+}
+.observablehq form select { height: 34px; }
