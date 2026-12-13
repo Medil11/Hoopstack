@@ -96,3 +96,20 @@ def test_dagster_partition(tmp_path, monkeypatch):
     rows = {m.asset_key.path[-1]: m.metadata["rows"].value for m in res.asset_materializations_for_node("espn")}
     assert rows["games"] == 9  # the fake client serves the same summary for each of the 9 finished games
     assert (tmp_path / f"parquet/plays/date={DAY}/data.parquet").exists()
+
+
+def test_hub_day_patterns():
+    """A day's upload takes its raw and Parquet files only, not the next day's nor the DuckDB file."""
+    from huggingface_hub.utils import filter_repo_objects
+
+    from nbawh.hub import day_patterns
+
+    files = [
+        "raw/scoreboard/date=2021-10-25.json.gz",
+        "raw/summary/date=2021-10-25/401359865.json.gz",
+        "parquet/plays/date=2021-10-25/data.parquet",
+        "raw/summary/date=2021-10-26/401359870.json.gz",
+        "parquet/plays/date=2021-10-26/data.parquet",
+        "nba.duckdb",
+    ]
+    assert list(filter_repo_objects(files, allow_patterns=day_patterns(DAY))) == files[:3]

@@ -3,7 +3,8 @@ profile: nba
 
 models:
   nba:
-    staging: {+materialized: view}
+    # prod: inlined, no view in MotherDuck pointing at Parquet files that only exist on the machine running dbt
+    staging: {+materialized: "{{ 'ephemeral' if target.name == 'prod' else 'view' }}"}
     marts: {+materialized: table}
 
 seeds:

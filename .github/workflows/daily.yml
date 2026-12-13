@@ -1,0 +1,66 @@
+name: daily
+
+on:
+  schedule:
+    - cron: "0 11 * * *" # 6:00 New York in winter, 7:00 in summer: every game of the previous US day is final
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "First day, YYYY-MM-DD (empty: 3 days ago in New York)"
+        required: false
+      end:
+        description: "Last day, YYYY-MM-DD (empty: yesterday in New York)"
+        required: false
+
+concurrency:
+  group: daily # one run at a time: two runs would write the same days
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      NBAWH_HF_DATASET: ${{ vars.NBAWH_HF_DATASET }}
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      MOTHERDUCK_TOKEN: ${{ secrets.MOTHERDUCK_TOKEN }}
+      NBAWH_PARQUET: ${{ github.workspace }}/data/parquet
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -e .
+
+      # data/ from the last run, so the pull below only downloads what is new on Hugging Face
+      - uses: actions/cache@v4
+        with:
+          path: data
+          key: data-${{ github.run_id }}
+          restore-keys: data-
+
+      - name: Pull Parquet from Hugging Face
+        run: python -m nbawh.hub pull
+
+      - name: Fetch from ESPN
+        env:
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+        run: |
+          START=${START:-$(TZ=America/New_York date -d '3 days ago' +%F)}
+          END=${END:-$(TZ=America/New_York date -d yesterday +%F)}
+          echo "START=$START" >> "$GITHUB_ENV"
+          echo "END=$END" >> "$GITHUB_ENV"
+          # --force: the last days are fetched again to pick up ESPN's stat corrections
+          python -m nbawh "$START" "$END" --force
+
+      - name: Push to Hugging Face
+        run: python -m nbawh.hub push "$START" "$END"
+
+      - name: dbt build into MotherDuck
+        working-directory: dbt
+        run: |
+          python -c "import duckdb; duckdb.connect('md:').sql('create database if not exists nba')"
+          dbt build --target prod

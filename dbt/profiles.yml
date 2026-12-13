@@ -6,3 +6,7 @@ nba:
       type: duckdb
       path: "{{ env_var('NBAWH_DUCKDB', '../data/nba.duckdb') }}"
       threads: 4
+    prod:  # MotherDuck; the token comes from the MOTHERDUCK_TOKEN environment variable
+      type: duckdb
+      path: "md:{{ env_var('NBAWH_MD_DATABASE', 'nba') }}"
+      threads: 4

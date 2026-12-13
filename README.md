@@ -17,7 +17,7 @@ Dashed boxes are planned. The image is also the draw.io diagram:
 | 2 | dbt models and tests on DuckDB | done |
 | 3 | Player team history (SCD type 2), incremental models | done |
 | 4 | Dagster: daily partitions, backfill of 5 seasons | done |
-| 5 | Cloud storage + MotherDuck + daily GitHub Actions run | next |
+| 5 | Hugging Face dataset + MotherDuck + daily GitHub Actions run | in progress |
 | 6 | Dashboard (Evidence on GitHub Pages) | |
 
 ## What is in it
@@ -55,6 +55,21 @@ dagster asset materialize -m nbawh.defs --select 'key:"espn/*"' --partition-rang
 
 Windows with Smart App Control blocks the compiled add-on of `sqlglot` (used by dagster-dbt):
 `pip uninstall sqlglotc` makes it fall back to plain Python.
+
+### Daily in the cloud
+
+`.github/workflows/daily.yml` runs every day at 11:00 UTC (6:00 New York in winter), or by hand from the Actions tab
+with a date range:
+
+1. restore `data/` from the last run's cache, then download the Parquet files it lacks from the private
+   Hugging Face dataset that keeps `data/` (`python -m nbawh.hub pull`);
+2. fetch the last 3 days from ESPN again, to pick up stat corrections and catch up after a missed run;
+3. upload those days to the dataset, in one commit (`python -m nbawh.hub push`);
+4. `dbt build --target prod` into MotherDuck. Staging is inlined there (ephemeral): no view in the cloud
+   points at files that only exist on the runner.
+
+Repository settings it needs: secrets `HF_TOKEN` (write access to the dataset) and `MOTHERDUCK_TOKEN`, variable
+`NBAWH_HF_DATASET` (`user/dataset`). First upload of a local `data/`: `python -m nbawh.hub push --all`.
 
 ## Layout
 
