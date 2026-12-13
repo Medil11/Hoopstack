@@ -8,8 +8,7 @@ export default {
     {name: "Player leaders", path: "/players"},
     {name: "Teams", path: "/teams"},
     {name: "Shot charts", path: "/shots"},
-    {name: "Birthplaces", path: "/birthplaces"},
-    {name: "Draft to role", path: "/draft"}
+    {name: "Birthplaces", path: "/birthplaces"}
   ],
   // data loaders run on the Python that has duckdb: the project's virtual environment locally, setup-python in CI
   interpreters: {".py": [process.env.NBAWH_PYTHON ?? "python"]},

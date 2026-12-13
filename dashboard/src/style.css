@@ -170,3 +170,15 @@
   padding: 6px 10px; font: 13px var(--sans-serif); color: var(--theme-foreground);
 }
 .observablehq form select { height: 34px; }
+
+/* Page changes: the menu stays put, the page fades out and the next one rises in (Chrome, Edge, Safari; others just switch) */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  #observablehq-sidebar { view-transition-name: sidebar; }
+  #observablehq-main { view-transition-name: page; }
+  ::view-transition-old(page) { animation: page-out 180ms cubic-bezier(0.4, 0, 1, 1) both; }
+  ::view-transition-new(page) { animation: page-in 380ms cubic-bezier(0.2, 0.7, 0.2, 1) 60ms both; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 240ms; }
+}
+@keyframes page-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
