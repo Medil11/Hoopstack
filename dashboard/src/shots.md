@@ -24,7 +24,7 @@ const who = columns(await FileAttachment("data/shooters.arrow").arrow());
 const shotRows = ranges(shots), zoneRows = ranges(zones);
 const seasons = Array.from(new Set(zones.season)).sort();
 const shooters = Array.from(who.kind, (kind, k) => ({kind, id: who.id[k], name: who.name[k], team: who.team[k], label: `${who.name[k]} (${who.team[k]})`}));
-const players = shooters.filter((d) => d.kind === 2);
+const players = shooters.filter((d) => d.kind === 2).sort((a, b) => a.name.localeCompare(b.name));
 const teams = shooters.filter((d) => d.kind === 1).sort((a, b) => a.name.localeCompare(b.name));
 const memory = {player: players.find((d) => d.name === "Stephen Curry") ?? players[0]};
 ```
@@ -38,30 +38,22 @@ const modeInput = Inputs.radio(["Player", "Team"], {value: "Player"});
 const mode = Generators.input(modeInput);
 const seasonInput = Inputs.select([0, ...seasons.toReversed()], {format: (s) => (s ? seasonLabel(s) : "All seasons"), value: 0});
 const season = Generators.input(seasonInput);
-const playButton = html`<button class="btn" type="button">▶ Play seasons</button>`;
 ```
 
 ```js
 const pickInput =
   mode === "Player"
-    ? Inputs.text({placeholder: "Search a player…", datalist: players.map((d) => d.label), value: memory.player.label, width: 280, autocomplete: "off"})
+    ? Inputs.select(players, {format: (d) => d.label, value: memory.player, width: 280})
     : Inputs.select(teams, {format: (d) => d.name, value: teams.find((d) => d.team === "GS"), width: 280});
 const pick = Generators.input(pickInput);
 ```
 
 ```js
-// typing keeps the last player found, so a half-typed name doesn't blank the chart
-function findPlayer(text) {
-  const q = text.trim().toLowerCase();
-  const byName = players.filter((d) => d.name.toLowerCase() === q);
-  const hit = players.find((d) => d.label.toLowerCase() === q) ?? (byName.length === 1 ? byName[0] : null);
-  if (hit) memory.player = hit;
-  return memory.player;
-}
-const entity = mode === "Team" ? pick : findPlayer(pick);
+// remember the player, so switching to Team and back keeps them
+const entity = mode === "Team" ? pick : (memory.player = pick);
 ```
 
-<div class="controls">${modeInput}${pickInput}${seasonInput}${playButton}</div>
+<div class="controls">${modeInput}${pickInput}${seasonInput}</div>
 
 ```js
 const chart = shotChart({dark});
@@ -152,28 +144,6 @@ function zoneTotals(range, season) {
     d.fga += zones.fga[r], d.fgm += zones.fgm[r], d.pts += zones.pts[r];
   }
   return out;
-}
-```
-
-```js
-// Play: step through the seasons this player or team has shots in, then stop
-{
-  const key = `${entity.kind}:${entity.id}`;
-  const [start, end] = zoneRows.get(key) ?? [0, 0];
-  const own = Array.from(new Set(zones.season.subarray(start, end))).sort();
-  let timer = null;
-  const stop = () => (clearInterval(timer), (timer = null), (playButton.textContent = "▶ Play seasons"));
-  const show = (s) => ((seasonInput.value = s), seasonInput.dispatchEvent(new Event("input", {bubbles: true})));
-  playButton.disabled = own.length < 2;
-  playButton.onclick = () => {
-    if (timer) return stop();
-    let k = 0;
-    const step = () => (k < own.length ? show(own[k++]) : stop());
-    playButton.textContent = "❚❚ Pause";
-    step();
-    timer = setInterval(step, 1800);
-  };
-  invalidation.then(stop);
 }
 ```
 
