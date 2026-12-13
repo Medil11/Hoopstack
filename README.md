@@ -2,7 +2,9 @@
 
 Every NBA game since 2021-22, from ESPN's public API to a tested star schema, refreshed daily.
 
-**Dashboard: https://medil11.github.io/NBA-DataWarehouse/** (standings, player leaders, teams).
+**Dashboard: https://medil11.github.io/NBA-DataWarehouse/** (standings, player leaders, teams, shot charts).
+
+[![Dashboard: NBA standings by conference with points for, against and differential](docs/dashboard.png)](https://medil11.github.io/NBA-DataWarehouse/)
 
 ![Architecture: ESPN API to raw JSON, Parquet, dbt staging and marts in DuckDB, orchestrated by Dagster](docs/architecture.drawio.svg)
 
