@@ -1,6 +1,6 @@
 """Keep data/ in a private Hugging Face dataset: the durable copy of the raw JSON and Parquet files.
 
-python -m nbawh.hub push 2026-12-10 2026-12-12   upload those days' raw and Parquet files, in one commit
+python -m nbawh.hub push 2026-12-10 2026-12-12   upload those days' raw and Parquet files and the player bios, in one commit
 python -m nbawh.hub push --all                   first upload of everything, one commit per year
 python -m nbawh.hub pull                         download the Parquet files data/ does not have yet
 
@@ -14,6 +14,7 @@ from datetime import date, timedelta
 from huggingface_hub import snapshot_download, upload_folder
 
 REPO_TYPE = "dataset"
+ATHLETES = ["raw/athletes/*", "parquet/athletes/*"]  # player bios: not split by day, sent with every push
 
 
 def day_patterns(day: date) -> list[str]:
@@ -21,7 +22,7 @@ def day_patterns(day: date) -> list[str]:
 
 
 def push(repo: str, root: str, days: list[date], message: str) -> None:
-    patterns = [p for d in days for p in day_patterns(d)]
+    patterns = [p for d in days for p in day_patterns(d)] + ATHLETES
     upload_folder(repo_id=repo, repo_type=REPO_TYPE, folder_path=root, allow_patterns=patterns, commit_message=message)
 
 
@@ -33,6 +34,9 @@ def push_all(repo: str, root: str) -> None:
             repo_id=repo, repo_type=REPO_TYPE, folder_path=root, allow_patterns=patterns, commit_message=f"backfill {y}"
         )
         print(y, "uploaded")
+    upload_folder(
+        repo_id=repo, repo_type=REPO_TYPE, folder_path=root, allow_patterns=ATHLETES, commit_message="player bios"
+    )
 
 
 def pull(repo: str, root: str) -> None:

@@ -1,10 +1,11 @@
-"""ESPN's public, unofficial NBA API: the two endpoints the warehouse needs. Facts: docs/espn-payload.md."""
+"""ESPN's public, unofficial NBA API: the endpoints the warehouse needs. Facts: docs/espn-payload.md."""
 
 import time
 
 import requests
 
 BASE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
+CORE = "https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba"  # player bios
 RETRY = {429, 500, 502, 503, 504}
 
 
@@ -20,7 +21,8 @@ class Espn:
             time.sleep(self.pause)  # at most one request per `pause` seconds
             last = attempt == self.retries - 1
             try:
-                r = self.session.get(f"{BASE}/{endpoint}", params=params, timeout=30)
+                url = endpoint if endpoint.startswith("https://") else f"{BASE}/{endpoint}"
+                r = self.session.get(url, params=params, timeout=30)
             except (requests.ConnectionError, requests.Timeout):
                 if last:
                     raise
@@ -37,3 +39,6 @@ class Espn:
 
     def summary(self, event_id: str) -> bytes:
         return self.get("summary", event=event_id)
+
+    def athlete(self, athlete_id: str) -> bytes:
+        return self.get(f"{CORE}/athletes/{athlete_id}")

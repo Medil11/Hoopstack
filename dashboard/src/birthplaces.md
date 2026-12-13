@@ -1,0 +1,274 @@
+---
+title: Birthplaces
+toc: false
+---
+
+```js
+import {feature, mesh} from "npm:topojson-client";
+import {seasonLabel} from "./components/season.js";
+import {tile} from "./components/ui.js";
+import {atlasName, continentOf, stateName} from "./components/places.js";
+
+const world = await fetch(import.meta.resolve("npm:world-atlas/countries-110m.json")).then((r) => r.json());
+const countries = feature(world, world.objects.countries).features.filter((d) => d.properties.name !== "Antarctica");
+const usAtlas = await fetch(import.meta.resolve("npm:us-atlas/states-albers-10m.json")).then((r) => r.json());
+const states = feature(usAtlas, usAtlas.objects.states).features;
+const nation = mesh(usAtlas, usAtlas.objects.nation);
+
+const table = await FileAttachment("data/birthplaces.arrow").arrow();
+const rows = Array.from(table, (r) => ({...r.toJSON(), country: atlasName(r.birth_country, r.birth_city)}));
+const seasons = Array.from(new Set(rows.map((d) => d.season))).sort();
+const US = "United States of America";
+const pct = d3.format(".0%"), pct1 = d3.format(".1%"), num = d3.format(",");
+```
+
+# Where NBA players are born
+
+<p class="lede">Every player who played a regular-season game since 2021-22, by birthplace, from each player's ESPN bio. Then a few common assumptions about NBA talent, checked against the data.</p>
+
+```js
+const seasonInput = Inputs.radio([0, ...seasons.toReversed()], {format: (s) => (s ? seasonLabel(s) : "All seasons"), value: 0});
+const season = Generators.input(seasonInput);
+const measures = new Map([["Players", "players"], ["Points scored", "points"], ["Minutes played", "minutes"]]);
+const measureInput = Inputs.radio(measures, {value: "players"});
+const measure = Generators.input(measureInput);
+const tiles = {players: tile("Players"), abroad: tile("Born outside the US"), countries: tile("Countries"), top: tile("Biggest source abroad")};
+```
+
+<div class="controls"><div class="pills">${seasonInput}</div></div>
+<div class="controls"><div class="pills">${measureInput}</div></div>
+
+```js
+// One entry per player in the chosen season(s); a player's team is the last one in the range
+const players = d3.rollups(
+  rows.filter((d) => !season || d.season === season),
+  (v) => ({...v.at(-1), games: d3.sum(v, (d) => d.games), minutes: d3.sum(v, (d) => d.minutes), points: d3.sum(v, (d) => d.points), players: 1}),
+  (d) => d.athlete_id
+).map(([, d]) => d);
+const known = players.filter((d) => d.country);
+const total = d3.sum(known, (d) => d[measure]);
+const byCountry = d3.rollups(known, (v) => ({value: d3.sum(v, (d) => d[measure]), players: v.sort((a, b) => b[measure] - a[measure])}), (d) => d.country)
+  .map(([name, d]) => ({name, ...d}))
+  .sort((a, b) => b.value - a.value);
+const countryValue = new Map(byCountry.map((d) => [d.name, d]));
+const usBorn = known.filter((d) => d.country === US);
+const byState = d3.rollups(usBorn.filter((d) => d.birth_state), (v) => ({value: d3.sum(v, (d) => d[measure]), players: v.sort((a, b) => b[measure] - a[measure])}), (d) => stateName(d.birth_state))
+  .map(([name, d]) => ({name, ...d}))
+  .sort((a, b) => b.value - a.value);
+const stateValue = new Map(byState.map((d) => [d.name, d]));
+const abroad = byCountry.filter((d) => d.name !== US);
+const unit = measure === "players" ? "players" : measure === "points" ? "points" : "minutes";
+const names = (d) => d.players.slice(0, 3).map((p) => p.player).join(", ") + (d.players.length > 3 ? ", …" : "");
+```
+
+```js
+{
+  const abroadValue = d3.sum(abroad, (d) => d.value);
+  tiles.players.set(players.length, {format: num, note: `${players.length - known.length} without a birthplace on ESPN`});
+  tiles.abroad.set(abroadValue / total, {format: pct1, note: `of the ${unit}`});
+  tiles.countries.set(byCountry.length, {format: num, note: "USA included"});
+  tiles.top.set(abroad[0]?.name ?? "—", {note: abroad[0] ? `${num(abroad[0].value)} ${unit} · ${pct1(abroad[0].value / total)}` : ""});
+}
+```
+
+<div class="tiles">${Object.values(tiles).map((t) => t.node)}</div>
+
+```js
+// sequential: one hue, from the surface toward the focus blue; log, since the US alone is most of the league
+const ramp = dark ? ["#1d3354", "#7cb8ff"] : ["#d6e6fb", "#1f5fbf"];
+const legendTitle = `${[...measures].find(([, v]) => v === measure)[0]} (log scale)`;
+```
+
+<div class="card">
+  <h2>The world</h2>
+  <h3>${legendTitle}. Gray: nobody from there in ${season ? seasonLabel(season) : "any season"}. Hover a country for its top players.</h3>
+  ${resize((width) => Plot.plot({
+    width,
+    height: width * 0.5,
+    projection: {type: "equal-earth", domain: {type: "FeatureCollection", features: countries}},
+    color: {type: "log", range: ramp, interpolate: "lab", legend: true, label: legendTitle, tickFormat: "~s"},
+    marks: [
+      Plot.geo(countries, {fill: "var(--theme-foreground-faintest)", stroke: "var(--theme-background-alt)", strokeWidth: 0.5}),
+      Plot.geo(countries.filter((f) => countryValue.has(f.properties.name)), Plot.centroid({
+        fill: (f) => countryValue.get(f.properties.name).value,
+        stroke: "var(--theme-background-alt)", strokeWidth: 0.5,
+        title: (f) => { const d = countryValue.get(f.properties.name); return `${f.properties.name}\n${num(d.value)} ${unit} · ${pct1(d.value / total)}\n${names(d)}`; },
+        tip: true
+      })),
+      Plot.sphere({stroke: "var(--theme-foreground-faint)"})
+    ]
+  }))}
+  ${missing.length ? html`<p class="muted small">Not on this map (too small, or a country that no longer exists): ${missing.map((d) => `${d.name} (${num(d.value)})`).join(", ")}.</p>` : ""}
+</div>
+
+```js
+const drawn = new Set(countries.map((f) => f.properties.name));
+const missing = byCountry.filter((d) => !drawn.has(d.name));
+```
+
+<div class="grid grid-cols-2">
+  <div class="card">
+    <h2>Top countries outside the US</h2>
+    <h3>${legendTitle.replace(" (log scale)", "")}, share of the league</h3>
+    ${ranking(abroad.slice(0, 12))}
+  </div>
+  <div class="card">
+    <h2>Top US states</h2>
+    <h3>US-born players only, by state of birth</h3>
+    ${ranking(byState.slice(0, 12))}
+  </div>
+</div>
+
+<div class="card">
+  <h2>The United States</h2>
+  <h3>${legendTitle}, by state of birth</h3>
+  ${resize((width) => Plot.plot({
+    width: Math.min(width, 900),
+    projection: {type: "identity", domain: nation},
+    color: {type: "log", range: ramp, interpolate: "lab", legend: true, label: legendTitle, tickFormat: "~s"},
+    marks: [
+      Plot.geo(states, {fill: "var(--theme-foreground-faintest)", stroke: "var(--theme-background-alt)"}),
+      Plot.geo(states.filter((f) => stateValue.has(f.properties.name)), Plot.centroid({
+        fill: (f) => stateValue.get(f.properties.name).value,
+        stroke: "var(--theme-background-alt)",
+        title: (f) => { const d = stateValue.get(f.properties.name); return `${f.properties.name}\n${num(d.value)} ${unit}\n${names(d)}`; },
+        tip: true
+      }))
+    ]
+  }))}
+</div>
+
+```js
+function ranking(list) {
+  const max = d3.max(list, (d) => d.value) ?? 1;
+  return html`<div class="ranking">${list.map((d, k) => html`<div class="rrow rise" style=${`--i:${k}`} title=${names(d)}>
+    <span class="rank">${k + 1}</span><span class="rname">${d.name}</span>
+    <span class="bar"><span style=${`width:${(100 * d.value) / max}%`}></span></span>
+    <span class="rval">${num(d.value)}</span><span class="rshare">${pct1(d.value / total)}</span>
+  </div>`)}</div>`;
+}
+```
+
+## Players from…
+
+```js
+const pickInput = Inputs.select(byCountry.map((d) => d.name), {value: abroad[0]?.name, format: (n) => `${n} (${countryValue.get(n).players.length})`});
+const picked = Generators.input(pickInput);
+```
+
+<div class="controls">${pickInput}</div>
+
+```js
+display(Inputs.table(countryValue.get(picked)?.players ?? [], {
+  columns: ["player", "birth_city", "team", "games", "points", "minutes"],
+  header: {player: "Player", birth_city: "Born in", team: "Team", games: "G", points: "Pts", minutes: "Min"},
+  format: {birth_city: (c, k, data) => [c, data[k].birth_state].filter(Boolean).join(", ")},
+  rows: 12,
+  select: false
+}))
+```
+
+## Six assumptions, checked
+
+<p class="lede">Each claim is tested on ${season ? seasonLabel(season) : "all seasons since 2021-22"}, except the first, which compares seasons. Change the season above and the verdicts follow.</p>
+
+```js
+// 1. share of international players and points, season by season
+const trend = seasons.map((s) => {
+  const v = rows.filter((d) => d.season === s && d.country);
+  const intl = v.filter((d) => d.country !== US);
+  return {season: s, players: intl.length / v.length, points: d3.sum(intl, (d) => d.points) / d3.sum(v, (d) => d.points)};
+});
+const first = trend[0], last = trend.at(-1);
+
+// 2. stars: top 25 scoring seasons (points per game, at least half the most games anyone played that season)
+const maxGames = d3.rollup(rows, (v) => d3.max(v, (d) => d.games), (d) => d.season);
+const qualified = rows.filter((d) => d.country && (!season || d.season === season) && d.games >= maxGames.get(d.season) / 2);
+const stars = qualified.toSorted((a, b) => b.points / b.games - a.points / a.games).slice(0, 25);
+const intlShare = (v) => v.filter((d) => d.country !== US).length / v.length;
+
+// 3. continents of the players born abroad
+const continents = d3.rollups(known.filter((d) => d.country !== US), (v) => v.length, (d) => continentOf(d.country)).sort((a, b) => b[1] - a[1]);
+const abroadCount = d3.sum(continents, (d) => d[1]);
+
+// 4. height
+const tall = (v) => d3.mean(v.filter((d) => d.height_in), (d) => d.height_in);
+const intlHeight = tall(known.filter((d) => d.country !== US)), usHeight = tall(usBorn);
+const feet = (inches) => `${Math.floor(inches / 12)}′${(inches % 12).toFixed(1)}″`;
+
+// 5. five states
+const usPlayers = usBorn.filter((d) => d.birth_state).length;
+const statePlayers = d3.rollups(usBorn.filter((d) => d.birth_state), (v) => v.length, (d) => stateName(d.birth_state)).sort((a, b) => b[1] - a[1]);
+const top5 = statePlayers.slice(0, 5), top5Share = d3.sum(top5, (d) => d[1]) / usPlayers;
+
+// 6. Canada
+const abroadPlayers = d3.rollups(known.filter((d) => d.country !== US), (v) => v.length, (d) => d.country).sort((a, b) => b[1] - a[1]);
+
+const verdict = (holds) => html`<span class=${`verdict ${holds ? "yes" : "no"}`}>${holds ? "✓ Holds" : "✗ Doesn't hold"}</span>`;
+```
+
+<div class="claims">
+  <div class="card claim">
+    ${verdict(last.players > first.players)}
+    <h2>“The league keeps getting more international.”</h2>
+    <p>Players born outside the US: <b>${pct1(first.players)}</b> in ${seasonLabel(first.season)}, <b>${pct1(last.players)}</b> in ${seasonLabel(last.season)}. Their share of the points went from ${pct1(first.points)} to ${pct1(last.points)}.</p>
+    ${resize((width) => Plot.plot({
+      width, height: 150, marginRight: 60,
+      y: {percent: true, grid: true, label: null, ticks: 4},
+      x: {label: null, tickFormat: seasonLabel, ticks: seasons},
+      marks: [
+        Plot.lineY(trend, {x: "season", y: "players", stroke: "var(--theme-foreground-focus)", strokeWidth: 2, marker: "circle"}),
+        Plot.lineY(trend, {x: "season", y: "points", stroke: "var(--hot)", strokeWidth: 2, marker: "circle"}),
+        Plot.text([last], {x: "season", y: "players", text: () => "players", dx: 8, textAnchor: "start", fill: "var(--theme-foreground-focus)"}),
+        Plot.text([last], {x: "season", y: "points", text: () => "points", dx: 8, textAnchor: "start", fill: "var(--hot)"})
+      ]
+    }))}
+  </div>
+  <div class="card claim">
+    ${verdict(intlShare(stars) > intlShare(qualified))}
+    <h2>“The stars come from abroad more than the rest.”</h2>
+    <p>Of the 25 best scoring seasons (points per game), <b>${stars.filter((d) => d.country !== US).length}</b> belong to players born outside the US: <b>${pct(intlShare(stars))}</b>, against ${pct(intlShare(qualified))} of all regular players.</p>
+    <p class="muted small">${[...new Set(stars.filter((d) => d.country !== US).map((d) => `${d.player} (${d.country === "United Kingdom" ? "UK" : d.country})`))].join(", ")}</p>
+  </div>
+  <div class="card claim">
+    ${verdict(continents[0]?.[0] === "Europe")}
+    <h2>“Europe sends the most players.”</h2>
+    <p>Of the ${num(abroadCount)} players born outside the US, by continent of birth:</p>
+    <div class="ranking">${continents.map(([name, n]) => html`<div class="rrow"><span class="rname">${name}</span><span class="bar"><span style=${`width:${(100 * n) / continents[0][1]}%`}></span></span><span class="rval">${n}</span><span class="rshare">${pct(n / abroadCount)}</span></div>`)}</div>
+  </div>
+  <div class="card claim">
+    ${verdict(intlHeight - usHeight >= 0.5)}
+    <h2>“Players from abroad are taller.”</h2>
+    <p>Average listed height: <b>${feet(intlHeight)}</b> born abroad, <b>${feet(usHeight)}</b> born in the US, a gap of ${(intlHeight - usHeight).toFixed(1)} inches. The claim holds if the gap is at least half an inch.</p>
+  </div>
+  <div class="card claim">
+    ${verdict(top5Share >= 0.5)}
+    <h2>“Half of US-born players come from just five states.”</h2>
+    <p>${top5.map(([s]) => s).join(", ")}: <b>${pct(top5Share)}</b> of the ${num(usPlayers)} US-born players. Those are also among the most populous states, so this says as much about population as about basketball.</p>
+  </div>
+  <div class="card claim">
+    ${verdict(abroadPlayers[0]?.[0] === "Canada")}
+    <h2>“Canada is the top source of players after the US.”</h2>
+    <p>${abroadPlayers.slice(0, 4).map(([c, n]) => `${c} ${n}`).join(" · ")}.</p>
+  </div>
+</div>
+
+<p class="muted small">Birthplace is not nationality: some players are born abroad to American parents, others move to the US as children. Heights and birthplaces are as ESPN lists them; ${players.length - known.length} players have no birthplace there.</p>
+
+<style>
+.controls + .controls { margin-top: 0; }
+.small { font-size: 12px; }
+.ranking { display: grid; gap: 0.4rem; margin-top: 0.75rem; }
+.rrow { display: grid; grid-template-columns: 1.5rem minmax(7rem, 11rem) 1fr 3.5rem 3rem; align-items: center; gap: 0.6rem; font-size: 13px; font-variant-numeric: tabular-nums; }
+.claim .rrow { grid-template-columns: minmax(5rem, 8rem) 1fr 2.5rem 2.5rem; }
+.rname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rval { text-align: right; font-weight: 600; }
+.rshare { text-align: right; color: var(--theme-foreground-muted); font-size: 12px; }
+.claims { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; margin: 1rem 0; }
+.claims .card { margin: 0; }
+.claim h2 { font-size: 16px !important; margin: 0.6rem 0 0.4rem; }
+.claim p { font-size: 13px; margin: 0.4rem 0; }
+.verdict { display: inline-block; font: 600 12px var(--sans-serif); padding: 0.2rem 0.6rem; border-radius: 999px; }
+.verdict.yes { background: var(--theme-foreground-focus); color: #fff; }
+.verdict.no { border: 1px solid var(--theme-foreground-faint); color: var(--theme-foreground-muted); }
+</style>

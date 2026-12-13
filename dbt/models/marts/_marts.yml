@@ -61,6 +61,8 @@ models:
     columns:
       - name: athlete_id
         data_tests: [unique, not_null]
+      - name: birth_country
+        description: Country of birth as ESPN writes it ("USA", "Serbia"). Birthplace, not nationality.
 
   - name: dim_player_team_history
     description: >-

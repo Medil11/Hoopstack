@@ -11,3 +11,9 @@ sources:
       - name: team_box
       - name: player_box
       - name: plays
+      - name: athletes
+        description: One row per player, written by `python -m nbawh.athletes`. A single file, not one per date.
+        config:
+          meta:
+            external_location: >-
+              read_parquet('{{ env_var('NBAWH_PARQUET', '../data/parquet') }}/athletes/data.parquet')

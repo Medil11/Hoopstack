@@ -26,6 +26,10 @@ class FakeEspn:
         self.calls.append(event_id)
         return gzip.decompress((FIX / f"summary_{GAME}.json.gz").read_bytes())
 
+    def athlete(self, athlete_id):
+        self.calls.append(athlete_id)
+        return b'{"birthPlace": {"city": "Akron", "state": "OH", "country": "USA"}, "dateOfBirth": "1988-03-14T08:00Z"}'
+
 
 def test_land_is_idempotent(tmp_path):
     client = FakeEspn()
@@ -60,12 +64,24 @@ def test_flatten_one_game(tmp_path):
     assert flatten_day(root, DAY) == counts  # re-running rewrites the same rows
 
 
+def test_athletes_update(tmp_path):
+    """Every player in the box scores gets a bio row, once: a second run fetches nobody."""
+    from nbawh.athletes import update
+
+    test_flatten_one_game(tmp_path)
+    espn = FakeEspn()
+    assert update(espn, tmp_path.as_posix()) == 26 == len(espn.calls)  # 26 players in BOS @ CHA
+    assert update(espn, tmp_path.as_posix()) == 0
+    rows = pq.read_table(tmp_path / "parquet/athletes/data.parquet").to_pylist()
+    assert len(rows) == 26 and rows[0]["birth_country"] == "USA"
+
+
 def test_dbt_build(tmp_path, monkeypatch):
     """Models build and every dbt test passes on the recorded game, then again incrementally after a re-run day."""
     import duckdb
     from dbt.cli.main import dbtRunner
 
-    test_flatten_one_game(tmp_path)
+    test_athletes_update(tmp_path)
     monkeypatch.setenv("NBAWH_PARQUET", (tmp_path / "parquet").as_posix())
     monkeypatch.setenv("NBAWH_DUCKDB", (tmp_path / "nba.duckdb").as_posix())
     project = str(Path(__file__).parents[1] / "dbt")

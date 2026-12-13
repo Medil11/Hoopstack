@@ -56,6 +56,9 @@ jobs:
           # --force: the last days are fetched again to pick up ESPN's stat corrections
           python -m nbawh "$START" "$END" --force
 
+      - name: Player bios from ESPN
+        run: python -m nbawh.athletes # only players not seen before: the first run fetches ~1,500 (about 30 min)
+
       - name: Push to Hugging Face
         run: python -m nbawh.hub push "$START" "$END"
 
