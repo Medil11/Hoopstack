@@ -85,7 +85,7 @@ seeds:
 
 unit_tests:
   - name: stints_split_on_team_change_and_return
-    description: "Traded from 10 to 20, then back to 10: three stints, the last one current."
+    description: "Traded from 10 to 20, then back to 10: three stints. Player 2 is also listed (DNP) by 10 the same day."
     model: dim_player_team_history
     given:
       - input: ref('fct_player_games')
@@ -94,7 +94,8 @@ unit_tests:
           - {athlete_id: "1", team_id: "10", game_id: b, game_date: 2024-01-03}
           - {athlete_id: "1", team_id: "20", game_id: c, game_date: 2024-02-10}
           - {athlete_id: "1", team_id: "10", game_id: d, game_date: 2024-03-01}
-          - {athlete_id: "2", team_id: "20", game_id: c, game_date: 2024-02-10}
+          - {athlete_id: "2", team_id: "20", game_id: c, game_date: 2024-02-10, did_not_play: false, minutes: 20}
+          - {athlete_id: "2", team_id: "10", game_id: e, game_date: 2024-02-10, did_not_play: true}
     expect:
       rows:
         - {athlete_id: "1", stint_number: 1, team_id: "10", valid_from: 2024-01-01, valid_to: 2024-02-10, is_current: false, games_listed: 2}

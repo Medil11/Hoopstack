@@ -11,7 +11,7 @@ select
     did_not_play,
     case when did_not_play then reason end as dnp_reason,  -- ESPN fills reason for players who played too
     ejected,
-    minutes::int as minutes,
+    case when minutes = '--' then 0 else minutes::int end as minutes,  -- "--": on the floor for seconds only
     points::int as points,
     split_part("fieldGoalsMade-fieldGoalsAttempted", '-', 1)::int as fgm,
     split_part("fieldGoalsMade-fieldGoalsAttempted", '-', 2)::int as fga,

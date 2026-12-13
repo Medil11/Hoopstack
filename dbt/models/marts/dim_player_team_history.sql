@@ -1,14 +1,20 @@
 -- SCD type 2: one row per stint of a player with a team, rebuilt from the box scores.
 -- A dbt snapshot would record when we noticed a change, so a 5-season backfill would have no history;
 -- box scores say when it happened. Inactive (did not play) rows count: they show the roster.
-with games as (
-    select
-        athlete_id,
-        team_id,
-        game_date,
-        game_id,
-        coalesce(team_id != lag(team_id) over (partition by athlete_id order by game_date, game_id), true) as is_new_stint
+with player_days as (
+    -- ESPN sometimes lists a player for two teams on one day (stale roster after a trade): keep the game he played most
+    select athlete_id, team_id, game_date, game_id
     from {{ ref('fct_player_games') }}
+    qualify row_number() over (
+        partition by athlete_id, game_date order by did_not_play, minutes desc nulls last, game_id
+    ) = 1
+),
+
+games as (
+    select
+        *,
+        coalesce(team_id != lag(team_id) over (partition by athlete_id order by game_date, game_id), true) as is_new_stint
+    from player_days
 ),
 
 stints as (

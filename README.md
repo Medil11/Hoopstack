@@ -2,9 +2,11 @@
 
 Every NBA game since 2021-22, from ESPN's public API to a tested star schema, refreshed daily.
 
-```
-ESPN API ──► raw JSON (untouched, gzipped) ──► Parquet by date ──► dbt (staging → marts) ──► dashboard
-```
+![Architecture: ESPN API to raw JSON, Parquet, dbt staging and marts in DuckDB, orchestrated by Dagster](docs/architecture.drawio.svg)
+
+Dashed boxes are planned. The image is also the draw.io diagram:
+[open it in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FMedil11%2FNBA-DataWarehouse%2Fmain%2Fdocs%2Farchitecture.drawio.svg), or open [`docs/architecture.drawio.svg`](docs/architecture.drawio.svg) in draw.io desktop or VS Code
+(Draw.io Integration extension) to edit it.
 
 ## Status
 
@@ -14,9 +16,14 @@ ESPN API ──► raw JSON (untouched, gzipped) ──► Parquet by date ─�
 | 1 | Extract, land raw JSON, flatten to Parquet | done |
 | 2 | dbt models and tests on DuckDB | done |
 | 3 | Player team history (SCD type 2), incremental models | done |
-| 4 | Dagster: daily partitions, backfill of 5 seasons | next |
-| 5 | Cloud storage + MotherDuck + daily GitHub Actions run | |
+| 4 | Dagster: daily partitions, backfill of 5 seasons | done |
+| 5 | Cloud storage + MotherDuck + daily GitHub Actions run | next |
 | 6 | Dashboard (Evidence on GitHub Pages) | |
+
+## What is in it
+
+Up to 2026-12-11: 6,961 games (5 full seasons and the start of 2026-27), 182,267 player games, 3.3 million plays,
+1,126 players and 2,290 player-team stints. 300 MB of raw JSON, 170 MB of Parquet, 300 MB of DuckDB.
 
 ## Run it
 
@@ -33,6 +40,21 @@ pytest -q                                # no network: runs on a recorded day, d
 
 `--root` takes a local folder (default `data/`) or any fsspec URL such as `s3://bucket/nba`.
 `--force` re-fetches summaries already landed, to pick up late stat corrections.
+
+### With Dagster
+
+```bash
+export DAGSTER_HOME=$PWD/.dagster    # run history survives restarts (PowerShell: $env:DAGSTER_HOME="$PWD\.dagster")
+dagster dev                          # UI on http://localhost:3000, daily schedule and dbt sensor running
+# backfill: every day since the first game of 2021-22, in one run (~3.5 h at one request per second)
+dagster asset materialize -m nbawh.defs --select 'key:"espn/*"' --partition-range "2021-10-19...2026-12-11"
+```
+
+- `espn/*`: one partition per scoreboard date (US Eastern). The schedule runs yesterday's at 6:00 New York.
+- `dbt_after_espn`: when new ESPN data lands, by schedule, UI backfill or CLI, one `dbt build` follows.
+
+Windows with Smart App Control blocks the compiled add-on of `sqlglot` (used by dagster-dbt):
+`pip uninstall sqlglotc` makes it fall back to plain Python.
 
 ## Layout
 
@@ -65,6 +87,9 @@ The paths default to `data/`. Set `NBAWH_PARQUET` and `NBAWH_DUCKDB` to point db
 - **Incremental by load time, not by game date.** The big facts read only days flattened since the last run,
   then delete and re-insert those games. A re-fetched day or a backfill in any order replaces its rows.
   `dbt build --full-refresh` rebuilds everything.
+- **One run per backfill.** Dagster's single-run backfill policy hands the asset every day of the range, so one
+  client keeps the one request per second limit however many days are asked. Re-running is safe: games already
+  landed are skipped.
 - **Team history from box scores, not dbt snapshots.** A snapshot records when we noticed a trade, so a
   backfill would show no history. Box scores say when it happened: a stint starts at the first game listed
   with the new team (not the trade date) and ends at the first game with the next one.

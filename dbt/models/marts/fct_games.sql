@@ -6,9 +6,9 @@ select
     season,
     season_type,
     case season_type when 2 then 'Regular Season' when 3 then 'Playoffs' when 5 then 'Play-In' end as season_type_name,
-    -- the Cup final is filed as a regular-season game but does not count in the standings
-    -- shortcut: matched on the headline ("NBA Cup Championship"), check it when backfilling 2023-24 and 2024-25
-    coalesce(season_type = 2 and headline ilike '%championship%', false) as is_cup_final,
+    -- the Cup final is filed as a regular-season game but does not count in the standings.
+    -- Exact headlines: All-Star games since 2025 also say "Championship" (they are filtered out below anyway).
+    coalesce(headline in ('NBA Cup Championship', 'NBA In-Season Tournament Championship'), false) as is_cup_final,
     headline,
     neutral_site,
     periods,

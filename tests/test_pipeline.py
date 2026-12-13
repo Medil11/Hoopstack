@@ -81,3 +81,18 @@ def test_dbt_build(tmp_path, monkeypatch):
             assert db.sql(f"select count(*), min(_loaded_at), max(_loaded_at) from {t}").fetchall() == [
                 (n, loaded, loaded)
             ]
+
+
+def test_dagster_partition(tmp_path, monkeypatch):
+    """The Dagster asset lands and flattens its partition's day."""
+    from dagster import materialize
+
+    import nbawh.defs as d
+
+    monkeypatch.setattr(d, "Espn", FakeEspn)
+    monkeypatch.setattr(d, "ROOT", tmp_path.as_posix())
+    res = materialize([d.espn], partition_key=str(DAY))
+    assert res.success
+    rows = {m.asset_key.path[-1]: m.metadata["rows"].value for m in res.asset_materializations_for_node("espn")}
+    assert rows["games"] == 9  # the fake client serves the same summary for each of the 9 finished games
+    assert (tmp_path / f"parquet/plays/date={DAY}/data.parquet").exists()
