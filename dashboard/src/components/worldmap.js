@@ -4,7 +4,6 @@ import {html} from "npm:htl";
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ms = (t) => (reduceMotion ? 0 : t);
 const W = 960, H = 500;
-const FACES_FROM = 4; // zoom level from which city dots become faces
 const MAX_FACES = 40; // the biggest cities in view, so faces don't pile up
 export const US = "United States of America";
 const num = d3.format(","), pct = d3.format(".1%");
@@ -99,7 +98,7 @@ export function worldMap({countries, states, dark}) {
     cityDots.attr("r", (d) => (radius(d.value) * Math.min(2.5, transform.k ** 0.4)) / transform.k);
   }
 
-  // From FACES_FROM on, the biggest cities in view show their top player's face instead of a dot
+  // Once a US state is clicked, its biggest cities show their top player's face instead of a dot
   let frame = 0;
   function drawFacesSoon() {
     if (!frame) frame = requestAnimationFrame(() => ((frame = 0), drawFaces()));
@@ -112,8 +111,8 @@ export function worldMap({countries, states, dark}) {
     };
     // biggest first; a city too close to a face already placed stays a dot until you zoom in further
     const shown = [], gap = 40 / s; // 40 px on screen, in map units
-    if (data && transform.k >= FACES_FROM) {
-      for (const c of data.cities.filter(inView).sort((a, b) => b.value - a.value)) {
+    if (data && selected.state) {
+      for (const c of data.cities.filter((c) => c.state === selected.state && inView(c)).sort((a, b) => b.value - a.value)) {
         const x = transform.applyX(c.x), y = transform.applyY(c.y);
         if (shown.every((o) => Math.hypot(transform.applyX(o.x) - x, transform.applyY(o.y) - y) > gap)) shown.push(c);
         if (shown.length === MAX_FACES) break;
@@ -177,7 +176,7 @@ export function worldMap({countries, states, dark}) {
     legend.node().replaceChildren(html`<div>
       <span class="wm-ramp" style=${`background: linear-gradient(90deg, ${ramp[0]}, ${ramp[1]})`}></span>
       <span class="wm-scale"><span>1</span><span>${num(max)} ${data.unit}${selected.country === US ? " per state" : ""}</span></span>
-      <span class="wm-dotkey"><i></i> birth city · zoom in to see faces</span>
+      <span class="wm-dotkey"><i></i> birth city · click a state to see faces</span>
     </div>`);
   }
 

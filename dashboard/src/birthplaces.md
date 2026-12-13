@@ -92,7 +92,7 @@ map.update({countries: countryValue, states: stateValue, cities, unit, total, me
 
 <div class="card">
   <h2>The world</h2>
-  <h3>${legendTitle}, log scale. Each dot is a birth city. Click a country, a state or a city to fly there and see its players; zoom in and the dots turn into faces. Drag to pan, Ctrl + scroll or the buttons to zoom.</h3>
+  <h3>${legendTitle}, log scale. Each dot is a birth city. Click a country, a state or a city to fly there and see its players; click a US state and its cities turn into faces. Drag to pan, Ctrl + scroll or the buttons to zoom.</h3>
   ${map.node}
   ${missing.length ? html`<p class="muted small">Not on this map (too small, or a country that no longer exists): ${missing.map((d) => `${d.name} (${num(d.value)})`).join(", ")}.</p>` : ""}
 </div>
