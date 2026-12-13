@@ -17,8 +17,8 @@ Dashed boxes are planned. The image is also the draw.io diagram:
 | 2 | dbt models and tests on DuckDB | done |
 | 3 | Player team history (SCD type 2), incremental models | done |
 | 4 | Dagster: daily partitions, backfill of 5 seasons | done |
-| 5 | Hugging Face dataset + MotherDuck + daily GitHub Actions run | in progress |
-| 6 | Dashboard (Evidence on GitHub Pages) | |
+| 5 | Hugging Face dataset + MotherDuck + daily GitHub Actions run | done |
+| 6 | Dashboard (Evidence on GitHub Pages) | next |
 
 ## What is in it
 
