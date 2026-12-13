@@ -1,6 +1,6 @@
 // Observable Framework: https://observablehq.com/framework/config
 export default {
-  title: "NBA data warehouse",
+  title: "Hoopstack",
   root: "src",
   style: "style.css", // the default theme plus the shared dashboard styles
   pages: [
@@ -12,5 +12,5 @@ export default {
   ],
   // data loaders run on the Python that has duckdb: the project's virtual environment locally, setup-python in CI
   interpreters: {".py": [process.env.NBAWH_PYTHON ?? "python"]},
-  footer: "Data from ESPN's public API, refreshed daily. Source: github.com/Medil11/NBA-DataWarehouse."
+  footer: "Data from ESPN's public API, refreshed daily. Source: github.com/Medil11/hoopstack."
 };

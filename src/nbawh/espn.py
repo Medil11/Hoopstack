@@ -13,7 +13,7 @@ class Espn:
     def __init__(self, pause: float = 1.0, retries: int = 3):
         self.pause, self.retries = pause, retries
         self.session = requests.Session()
-        self.session.headers["User-Agent"] = "nba-data-warehouse (personal learning project)"
+        self.session.headers["User-Agent"] = "hoopstack (personal learning project)"
 
     def get(self, endpoint: str, **params) -> bytes:
         """Raw response body, so the landed file is exactly what ESPN sent."""

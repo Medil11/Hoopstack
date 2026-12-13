@@ -1,7 +1,7 @@
 [project]
 name = "nbawh"
 version = "0.1.0"
-description = "NBA data warehouse: ESPN -> raw JSON -> Parquet -> dbt"
+description = "Hoopstack, an NBA data warehouse: ESPN -> raw JSON -> Parquet -> dbt"
 requires-python = ">=3.11"
 dependencies = ["requests>=2.31", "fsspec>=2024.2", "pyarrow>=15", "dbt-duckdb>=1.9", "dagster>=1.13", "dagster-dbt>=0.29", "huggingface_hub>=0.30"]
 
