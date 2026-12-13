@@ -4,21 +4,21 @@ toc: false
 ---
 
 ```js
-import {feature, mesh} from "npm:topojson-client";
+import {feature} from "npm:topojson-client";
 import {seasonLabel} from "./components/season.js";
 import {tile} from "./components/ui.js";
 import {atlasName, continentOf, stateName} from "./components/places.js";
+import {worldMap, US} from "./components/worldmap.js";
 
 const world = await fetch(import.meta.resolve("npm:world-atlas/countries-110m.json")).then((r) => r.json());
 const countries = feature(world, world.objects.countries).features.filter((d) => d.properties.name !== "Antarctica");
-const usAtlas = await fetch(import.meta.resolve("npm:us-atlas/states-albers-10m.json")).then((r) => r.json());
+// longitude/latitude states (not the Albers-projected file), so they sit on the same world projection
+const usAtlas = await fetch(import.meta.resolve("npm:us-atlas/states-10m.json")).then((r) => r.json());
 const states = feature(usAtlas, usAtlas.objects.states).features;
-const nation = mesh(usAtlas, usAtlas.objects.nation);
 
 const table = await FileAttachment("data/birthplaces.arrow").arrow();
 const rows = Array.from(table, (r) => ({...r.toJSON(), country: atlasName(r.birth_country, r.birth_city)}));
 const seasons = Array.from(new Set(rows.map((d) => d.season))).sort();
-const US = "United States of America";
 const pct = d3.format(".0%"), pct1 = d3.format(".1%"), num = d3.format(",");
 ```
 
@@ -46,13 +46,14 @@ const players = d3.rollups(
   (d) => d.athlete_id
 ).map(([, d]) => d);
 const known = players.filter((d) => d.country);
+const byMeasure = (a, b) => b[measure] - a[measure] || b.points - a.points;
 const total = d3.sum(known, (d) => d[measure]);
-const byCountry = d3.rollups(known, (v) => ({value: d3.sum(v, (d) => d[measure]), players: v.sort((a, b) => b[measure] - a[measure])}), (d) => d.country)
+const byCountry = d3.rollups(known, (v) => ({value: d3.sum(v, (d) => d[measure]), players: v.sort(byMeasure)}), (d) => d.country)
   .map(([name, d]) => ({name, ...d}))
   .sort((a, b) => b.value - a.value);
 const countryValue = new Map(byCountry.map((d) => [d.name, d]));
 const usBorn = known.filter((d) => d.country === US);
-const byState = d3.rollups(usBorn.filter((d) => d.birth_state), (v) => ({value: d3.sum(v, (d) => d[measure]), players: v.sort((a, b) => b[measure] - a[measure])}), (d) => stateName(d.birth_state))
+const byState = d3.rollups(usBorn.filter((d) => d.birth_state), (v) => ({value: d3.sum(v, (d) => d[measure]), players: v.sort(byMeasure)}), (d) => stateName(d.birth_state))
   .map(([name, d]) => ({name, ...d}))
   .sort((a, b) => b.value - a.value);
 const stateValue = new Map(byState.map((d) => [d.name, d]));
@@ -74,30 +75,19 @@ const names = (d) => d.players.slice(0, 3).map((p) => p.player).join(", ") + (d.
 <div class="tiles">${Object.values(tiles).map((t) => t.node)}</div>
 
 ```js
-// sequential: one hue, from the surface toward the focus blue; log, since the US alone is most of the league
-const ramp = dark ? ["#1d3354", "#7cb8ff"] : ["#d6e6fb", "#1f5fbf"];
-const legendTitle = `${[...measures].find(([, v]) => v === measure)[0]} (log scale)`;
+const legendTitle = [...measures].find(([, v]) => v === measure)[0];
+// the map stays on the page: season and measure changes recolor it, the zoom and selection are kept
+const map = worldMap({countries, states, dark});
+```
+
+```js
+map.update({countries: countryValue, states: stateValue, unit, total, measure});
 ```
 
 <div class="card">
   <h2>The world</h2>
-  <h3>${legendTitle}. Gray: nobody from there in ${season ? seasonLabel(season) : "any season"}. Hover a country for its top players.</h3>
-  ${resize((width) => Plot.plot({
-    width,
-    height: width * 0.5,
-    projection: {type: "equal-earth", domain: {type: "FeatureCollection", features: countries}},
-    color: {type: "log", range: ramp, interpolate: "lab", legend: true, label: legendTitle, tickFormat: "~s"},
-    marks: [
-      Plot.geo(countries, {fill: "var(--theme-foreground-faintest)", stroke: "var(--theme-background-alt)", strokeWidth: 0.5}),
-      Plot.geo(countries.filter((f) => countryValue.has(f.properties.name)), Plot.centroid({
-        fill: (f) => countryValue.get(f.properties.name).value,
-        stroke: "var(--theme-background-alt)", strokeWidth: 0.5,
-        title: (f) => { const d = countryValue.get(f.properties.name); return `${f.properties.name}\n${num(d.value)} ${unit} · ${pct1(d.value / total)}\n${names(d)}`; },
-        tip: true
-      })),
-      Plot.sphere({stroke: "var(--theme-foreground-faint)"})
-    ]
-  }))}
+  <h3>${legendTitle}, log scale. Click a country to fly there and list its players; in the US, click a state. Drag to pan, Ctrl + scroll or the buttons to zoom.</h3>
+  ${map.node}
   ${missing.length ? html`<p class="muted small">Not on this map (too small, or a country that no longer exists): ${missing.map((d) => `${d.name} (${num(d.value)})`).join(", ")}.</p>` : ""}
 </div>
 
@@ -109,7 +99,7 @@ const missing = byCountry.filter((d) => !drawn.has(d.name));
 <div class="grid grid-cols-2">
   <div class="card">
     <h2>Top countries outside the US</h2>
-    <h3>${legendTitle.replace(" (log scale)", "")}, share of the league</h3>
+    <h3>${legendTitle}, share of the league</h3>
     ${ranking(abroad.slice(0, 12))}
   </div>
   <div class="card">
@@ -117,25 +107,6 @@ const missing = byCountry.filter((d) => !drawn.has(d.name));
     <h3>US-born players only, by state of birth</h3>
     ${ranking(byState.slice(0, 12))}
   </div>
-</div>
-
-<div class="card">
-  <h2>The United States</h2>
-  <h3>${legendTitle}, by state of birth</h3>
-  ${resize((width) => Plot.plot({
-    width: Math.min(width, 900),
-    projection: {type: "identity", domain: nation},
-    color: {type: "log", range: ramp, interpolate: "lab", legend: true, label: legendTitle, tickFormat: "~s"},
-    marks: [
-      Plot.geo(states, {fill: "var(--theme-foreground-faintest)", stroke: "var(--theme-background-alt)"}),
-      Plot.geo(states.filter((f) => stateValue.has(f.properties.name)), Plot.centroid({
-        fill: (f) => stateValue.get(f.properties.name).value,
-        stroke: "var(--theme-background-alt)",
-        title: (f) => { const d = stateValue.get(f.properties.name); return `${f.properties.name}\n${num(d.value)} ${unit}\n${names(d)}`; },
-        tip: true
-      }))
-    ]
-  }))}
 </div>
 
 ```js
@@ -147,25 +118,6 @@ function ranking(list) {
     <span class="rval">${num(d.value)}</span><span class="rshare">${pct1(d.value / total)}</span>
   </div>`)}</div>`;
 }
-```
-
-## Players from…
-
-```js
-const pickInput = Inputs.select(byCountry.map((d) => d.name), {value: abroad[0]?.name, format: (n) => `${n} (${countryValue.get(n).players.length})`});
-const picked = Generators.input(pickInput);
-```
-
-<div class="controls">${pickInput}</div>
-
-```js
-display(Inputs.table(countryValue.get(picked)?.players ?? [], {
-  columns: ["player", "birth_city", "team", "games", "points", "minutes"],
-  header: {player: "Player", birth_city: "Born in", team: "Team", games: "G", points: "Pts", minutes: "Min"},
-  format: {birth_city: (c, k, data) => [c, data[k].birth_state].filter(Boolean).join(", ")},
-  rows: 12,
-  select: false
-}))
 ```
 
 ## Six assumptions, checked
@@ -271,4 +223,54 @@ const verdict = (holds) => html`<span class=${`verdict ${holds ? "yes" : "no"}`}
 .verdict { display: inline-block; font: 600 12px var(--sans-serif); padding: 0.2rem 0.6rem; border-radius: 999px; }
 .verdict.yes { background: var(--theme-foreground-focus); color: #fff; }
 .verdict.no { border: 1px solid var(--theme-foreground-faint); color: var(--theme-foreground-muted); }
+.worldmap { display: grid; grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr); align-items: start; gap: 1rem; margin-top: 1rem; }
+@media (max-width: 1100px) { .worldmap { grid-template-columns: 1fr; } .wm-panel { height: 400px; } }
+.wm-map { position: relative; border-radius: 10px; overflow: hidden; background: var(--theme-background); }
+.wm-map svg { display: block; width: 100%; height: auto; cursor: grab; touch-action: none; }
+.wm-map svg:active { cursor: grabbing; }
+.wm-sphere { fill: var(--theme-background); stroke: var(--theme-foreground-faint); vector-effect: non-scaling-stroke; }
+.wm-country, .wm-state { stroke: var(--theme-background-alt); stroke-width: 0.6px; vector-effect: non-scaling-stroke; cursor: pointer; transition: opacity 500ms var(--ease); }
+.wm-country:hover, .wm-state:hover { stroke: var(--theme-foreground); stroke-width: 1.2px; }
+.wm-country.dim { opacity: 0.35; }
+.wm-state.dim { opacity: 0.55; }
+.wm-country.active, .wm-state.active { stroke: var(--theme-foreground-focus); stroke-width: 2px; }
+.wm-tip {
+  position: absolute; pointer-events: none; max-width: 240px; padding: 0.5rem 0.7rem; border-radius: 8px; font: 12px var(--sans-serif);
+  background: var(--theme-background-alt); border: 1px solid var(--theme-foreground-faintest); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  transition: opacity 120ms;
+}
+.wm-tip .head { font-weight: 600; margin-bottom: 0.15rem; }
+.wm-tip .names { color: var(--theme-foreground-muted); margin-top: 0.2rem; }
+.wm-buttons { position: absolute; top: 0.6rem; right: 0.6rem; display: grid; gap: 0.3rem; }
+.wm-buttons button, .wm-crumbs button {
+  font: 600 14px var(--sans-serif); cursor: pointer; border-radius: 8px; color: var(--theme-foreground);
+  border: 1px solid var(--theme-foreground-faint); background: var(--theme-background-alt); transition: border-color 150ms;
+}
+.wm-buttons button { width: 2rem; height: 2rem; }
+.wm-buttons button:hover, .wm-crumbs button:hover { border-color: var(--theme-foreground-focus); }
+.wm-legend { position: absolute; left: 0.75rem; bottom: 0.6rem; font: 11px var(--sans-serif); color: var(--theme-foreground-muted); width: 200px; }
+.wm-ramp { display: block; height: 8px; border-radius: 4px; }
+.wm-scale { display: flex; justify-content: space-between; margin-top: 0.2rem; }
+.wm-panel { display: flex; flex-direction: column; height: 480px; overflow: hidden; }
+.wm-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 13px; margin-bottom: 0.6rem; }
+.wm-crumbs button { font-size: 12px; padding: 0.2rem 0.6rem; border-radius: 999px; }
+.wm-crumbs span { color: var(--theme-foreground-muted); }
+.wm-hint { font-size: 12px; color: var(--theme-foreground-muted); margin: 0 0 0.6rem; }
+.wm-total { font-size: 12px; color: var(--theme-foreground-muted); margin-bottom: 0.6rem; }
+.wm-total .big { font-size: 1.8rem; font-weight: 700; color: var(--theme-foreground); font-variant-numeric: tabular-nums; }
+.wm-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 0.15rem; padding-right: 0.25rem; }
+.wm-row {
+  display: grid; grid-template-columns: 1.4rem minmax(0, 1fr) 2.8rem 4.6rem; align-items: center; gap: 0.5rem; text-align: left;
+  font: 13px var(--sans-serif); font-variant-numeric: tabular-nums; color: var(--theme-foreground);
+  padding: 0.35rem 0.4rem; border: 0; border-radius: 6px; background: none; transition: background 150ms;
+}
+button.wm-row { grid-template-columns: 1.4rem minmax(0, 1fr) 4.6rem; cursor: pointer; }
+.wm-row:hover { background: var(--theme-foreground-faintest); }
+.wm-name { display: flex; flex-direction: column; min-width: 0; }
+.wm-name b, .wm-name small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wm-name b { font-weight: 500; }
+.wm-name small { color: var(--theme-foreground-muted); font-size: 11px; }
+.wm-val { text-align: right; font-weight: 600; }
+.wm-row .abbr { margin: 0; min-width: 0; width: 100%; }
+@media (prefers-reduced-motion: reduce) { .wm-country, .wm-state { transition: none; } }
 </style>
