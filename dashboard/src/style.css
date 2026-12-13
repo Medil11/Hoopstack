@@ -95,3 +95,39 @@
   .observablehq > [class^="plot-"], .rise { animation: none; }
   .bar > span { transition: none; }
 }
+
+/* Hero: a quiet sky panel at the top of every page, the season set huge along its bottom edge */
+.hero {
+  position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; gap: 32px;
+  min-height: 400px; margin: 8px 0 24px; padding: 40px; border-radius: 20px; color: #1b1f26; font-family: var(--sans-serif);
+  background: linear-gradient(180deg, #b9cfe8 0%, #d4e1ef 40%, #e9eef3 72%, #f2efe9 100%);
+  animation: hero-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hero.no-cards { min-height: 340px; }
+@keyframes hero-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.hero-giant {
+  position: absolute; left: 28px; right: 0; bottom: -0.16em; z-index: 0; pointer-events: none; white-space: nowrap;
+  font: 600 clamp(112px, 17vw, 248px)/1 var(--sans-serif); letter-spacing: -0.05em; color: #fff; font-variant-numeric: tabular-nums;
+}
+.hero-text, .hero-cards { position: relative; z-index: 1; }
+.hero-kicker { margin: 0 0 16px; font-size: 13px; color: #4a5462; }
+.hero .hero-title { margin: 0; max-width: 560px; font: 500 clamp(32px, 3.6vw, 48px)/1.1 var(--serif); letter-spacing: -0.01em; color: #1b1f26; }
+.hero-lede { margin: 16px 0 0; max-width: 480px; font-size: 15px; line-height: 1.5; color: #3f4855; }
+.hero-cards { display: grid; gap: 12px; justify-items: end; }
+.hero-card {
+  display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 20px; width: min(100%, 360px);
+  padding: 16px 20px; border-radius: 16px; background: rgba(255, 255, 255, 0.86); box-shadow: 0 8px 24px rgba(28, 40, 60, 0.08);
+}
+.hero-img img { display: block; width: 72px; height: 72px; object-fit: contain; }
+.hero-card.round .hero-img { width: 72px; height: 72px; border-radius: 50%; overflow: hidden; background: #e6ebf1; }
+.hero-card.round .hero-img img { object-fit: cover; object-position: 50% 15%; }
+.hero-info { display: flex; flex-direction: column; min-width: 0; }
+.hero-info b { font-weight: 500; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-label, .hero-sub { font-size: 12px; color: #5b6573; font-variant-numeric: tabular-nums; }
+.hero-value { font: 600 32px/1.15 var(--sans-serif); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin: 2px 0; }
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; padding: 24px; min-height: 0; padding-bottom: 120px; }
+  .hero-cards { justify-items: stretch; }
+  .hero-card { width: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .hero { animation: none; } }

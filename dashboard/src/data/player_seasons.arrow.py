@@ -15,14 +15,14 @@ with s as (
     group by all
 )
 select
-    p.display_name as player, s.season, t.abbreviation as team, s.games,
+    s.athlete_id, p.display_name as player, s.season::smallint as season, t.abbreviation as team, s.games::int as games,
     round(s.minutes / s.games, 1) as mpg, round(s.points / s.games, 1) as ppg,
     round(s.reb / s.games, 1) as rpg, round(s.ast / s.games, 1) as apg,
     round(s.stl / s.games, 1) as spg, round(s.blk / s.games, 1) as bpg,
     round(100 * s.fgm / nullif(s.fga, 0), 1) as fg_pct,
     round(100 * s.fg3m / nullif(s.fg3a, 0), 1) as fg3_pct,
     round(100 * s.ftm / nullif(s.fta, 0), 1) as ft_pct,
-    s.points
+    s.points::int as points
 from s
 join dim_players p using (athlete_id)
 join dim_teams t on t.team_id = s.team_id

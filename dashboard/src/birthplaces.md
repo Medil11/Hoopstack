@@ -5,8 +5,9 @@ toc: false
 
 ```js
 import {feature} from "npm:topojson-client";
-import {seasonLabel} from "./components/season.js";
-import {tile} from "./components/ui.js";
+import {seasonLabel, giantSeason} from "./components/season.js";
+import {tile, headshotUrl} from "./components/ui.js";
+import {hero} from "./components/hero.js";
 import {atlasName, continentOf, stateName} from "./components/places.js";
 import {worldMap, US} from "./components/worldmap.js";
 
@@ -22,9 +23,15 @@ const seasons = Array.from(new Set(rows.map((d) => d.season))).sort();
 const pct = d3.format(".0%"), pct1 = d3.format(".1%"), num = d3.format(",");
 ```
 
-# Where NBA players are born
+```js
+const banner = hero({
+  kicker: "Birthplaces · from each player's ESPN bio",
+  title: "Where NBA players are born",
+  lede: "Every player who played a regular-season game since 2021-22, by birthplace. Then a few common assumptions about NBA talent, checked against the data."
+});
+```
 
-<p class="lede">Every player who played a regular-season game since 2021-22, by birthplace, from each player's ESPN bio. Then a few common assumptions about NBA talent, checked against the data.</p>
+<div class="hero-slot">${banner.node}</div>
 
 ```js
 const seasonInput = Inputs.radio([0, ...seasons.toReversed()], {format: (s) => (s ? seasonLabel(s) : "All seasons"), value: 0});
@@ -74,6 +81,12 @@ const names = (d) => d.players.slice(0, 3).map((p) => p.player).join(", ") + (d.
   tiles.players.set(players.length, {format: num, note: `${players.length - known.length} without a birthplace on ESPN`});
   tiles.abroad.set(abroadValue / total, {format: pct1, note: `of the ${unit}`});
   tiles.countries.set(byCountry.length, {format: num, note: "USA included"});
+  // the two top scorers born outside the US, in the chosen season(s)
+  const stars = known.filter((d) => d.country !== US).sort((a, b) => b.points - a.points).slice(0, 2);
+  banner.set({
+    giant: giantSeason(season, seasons),
+    cards: stars.map((d) => ({src: headshotUrl(d.athlete_id), round: true, label: `Born in ${[d.birth_city, d.birth_country].filter(Boolean).join(", ")}`, name: d.player, value: num(d.points), sub: `points · ${d.team}`}))
+  });
   tiles.top.set(abroad[0]?.name ?? "—", {note: abroad[0] ? `${num(abroad[0].value)} ${unit} · ${pct1(abroad[0].value / total)}` : ""});
 }
 ```

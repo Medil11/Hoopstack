@@ -1,7 +1,7 @@
 from _warehouse import emit
 
 emit("""
-select tg.game_id, tg.game_date, tg.season, g.season_type_name as season_type, g.is_cup_final,
+select tg.game_id, tg.game_date::varchar as game_date, tg.season::smallint as season, g.season_type_name as season_type, g.is_cup_final,
     t.abbreviation as team, t.name as team_name, t.conference, t.division, o.abbreviation as opponent,
     tg.is_home, tg.points, tg.opponent_points, tg.is_win,
     tg.fgm, tg.fga, tg.fg3m, tg.fg3a, tg.ftm, tg.fta, tg.reb, tg.ast, tg.tov

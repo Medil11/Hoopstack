@@ -41,3 +41,5 @@ export const logoUrl = (abbr, dark = false, size = 80) =>
   `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500${dark ? "-dark" : ""}/${abbr.toLowerCase()}.png&h=${size}&w=${size}`;
 export const logo = (abbr, {dark = false, size = 20} = {}) =>
   html`<img class="logo" src=${logoUrl(abbr, dark, size * 2)} width=${size} height=${size} alt="" loading="lazy">`;
+// ESPN's headshot of a player, cropped by its image service
+export const headshotUrl = (id, w = 144) => `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${id}.png&w=${w}&h=${Math.round(w * 0.73)}&scale=crop`;

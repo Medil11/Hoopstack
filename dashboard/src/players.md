@@ -1,22 +1,23 @@
 ---
 title: Player leaders
 toc: false
-sql:
-  player_seasons: ./data/player_seasons.arrow
 ---
 
 ```js
-import {seasonLabel} from "./components/season.js";
-import {tile, tween} from "./components/ui.js";
+import {seasonLabel, giantSeason} from "./components/season.js";
+import {tween, headshotUrl} from "./components/ui.js";
+import {hero} from "./components/hero.js";
+
+const top3 = hero({kicker: "Player leaders · regular season, per game", lede: "Team is the player's last team that season."});
 ```
 
-# Player leaders
-
-<p class="lede">Regular season, per game. Team is the player's last team that season.</p>
-
-```sql id=seasons
-select distinct season from player_seasons order by season desc
+```js
+// plain JS over the Arrow file: no database engine to download first
+const playerSeasons = Array.from(await FileAttachment("data/player_seasons.arrow").arrow(), (r) => r.toJSON());
+const seasons = Array.from(new Set(playerSeasons.map((d) => d.season))).sort((a, b) => b - a);
 ```
+
+<div class="hero-slot">${top3.node}</div>
 
 ```js
 const stats = new Map([
@@ -27,13 +28,12 @@ const statName = (key) => [...stats].find(([, v]) => v === key)[0];
 const isPct = (key) => key.endsWith("_pct");
 const fmt = (key) => (isPct(key) ? (v) => `${v.toFixed(1)}%` : (v) => v.toFixed(1));
 
-const seasonInput = Inputs.radio(Array.from(seasons, (d) => d.season), {format: seasonLabel, value: seasons.get(0).season});
+const seasonInput = Inputs.radio(seasons, {format: seasonLabel, value: seasons[0]});
 const season = Generators.input(seasonInput);
 const statInput = Inputs.radio(stats, {value: "ppg"});
 const stat = Generators.input(statInput);
 
-// The podium and the leaderboard stay on the page and animate to each new selection
-const podium = ["Leader", "Second", "Third"].map(tile);
+// The leaderboard stays on the page and animates to each new selection
 const N = 20;
 const rows = Array.from({length: N}, (_, k) => {
   const name = html`<span class="pname"></span>`, team = html`<span class="abbr"></span>`;
@@ -46,39 +46,33 @@ const rows = Array.from({length: N}, (_, k) => {
 <div class="controls"><div class="pills">${seasonInput}</div></div>
 <div class="controls"><div class="pills">${statInput}</div>${minGamesInput}</div>
 
-```sql id=most_games
-select max(games)::int as games from player_seasons where season = ${season}
-```
-
 ```js
 // default: half the games of the season so far, so a season under way still has leaders
-const minGamesInput = Inputs.range([1, 82], {label: "Min. games", step: 1, value: Math.ceil(most_games.get(0).games / 2)});
+const mostGames = d3.max(playerSeasons, (d) => (d.season === season ? d.games : 0));
+const minGamesInput = Inputs.range([1, 82], {label: "Min. games", step: 1, value: Math.ceil(mostGames / 2)});
 minGamesInput.classList.add("labeled");
 const minGames = Generators.input(minGamesInput);
 ```
 
-```sql id=players
-select * from player_seasons where season = ${season} and games >= ${minGames}
-```
-
 ```js
-const top = Array.from(players).filter((d) => d[stat] != null).sort((a, b) => b[stat] - a[stat]).slice(0, N);
+const players = playerSeasons.filter((d) => d.season === season && d.games >= minGames);
+const top = players.filter((d) => d[stat] != null).sort((a, b) => b[stat] - a[stat]).slice(0, N);
 ```
-
-<div class="tiles">${podium.map((t) => t.node)}</div>
 
 <div class="card">
   <h2 class="chart-title">${statName(stat)} per game, top ${N}</h2>
-  <h3>${seasonLabel(season)} · at least ${minGames} games · ${players.numRows.toLocaleString("en-US")} players qualify</h3>
+  <h3>${seasonLabel(season)} · at least ${minGames} games · ${players.length.toLocaleString("en-US")} players qualify</h3>
   <div class="leaders">${rows.map((r) => r.node)}</div>
 </div>
 
 ```js
 {
   const f = fmt(stat), max = top.length ? top[0][stat] : 1;
-  podium.forEach((t, k) => {
-    const d = top[k];
-    t.set(d ? d[stat] : null, {format: f, label: d ? `${k + 1}. ${d.player}` : "—", note: d ? `${d.team} · ${d.games} games` : ""});
+  const ord = ["1st", "2nd", "3rd"], lead = season === seasons[0] ? "leads" : "led";
+  top3.set({
+    title: top.length ? `${top[0].player} ${lead} the league in ${statName(stat).toLowerCase()}` : "No player qualifies yet",
+    giant: giantSeason(season),
+    cards: top.slice(0, 3).map((d, k) => ({src: headshotUrl(d.athlete_id), round: true, label: `${ord[k]} · ${d.team}`, name: d.player, value: f(d[stat]), sub: `${d.games} games`}))
   });
   rows.forEach((r, k) => {
     const d = top[k];

@@ -4,8 +4,9 @@ toc: false
 ---
 
 ```js
-import {seasonLabel} from "./components/season.js";
-import {tile} from "./components/ui.js";
+import {seasonLabel, giantSeason} from "./components/season.js";
+import {tile, headshotUrl} from "./components/ui.js";
+import {hero} from "./components/hero.js";
 import {sankeyChart} from "./components/sankey.js";
 import {face} from "./components/worldmap.js";
 
@@ -32,9 +33,15 @@ const seasonsPlayed = rows.map((d) => {
 const pct = d3.format(".0%"), num = d3.format(",");
 ```
 
-# From draft night to the rotation
+```js
+const banner = hero({
+  kicker: "Draft to role · every regular-season player-season since 2021-22",
+  title: "From draft night to the rotation",
+  lede: "Where players were picked, what role they had that season, and what became of them the season after."
+});
+```
 
-<p class="lede">Where players were picked, what role they had that season, and what became of them the season after. Every regular-season player-season since 2021-22.</p>
+<div class="hero-slot">${banner.node}</div>
 
 ```js
 const seasonInput = Inputs.radio([0, ...seasons.toReversed()], {format: (s) => (s ? seasonLabel(s) : `All seasons (to ${seasonLabel(latest - 1)})`), value: 0});
@@ -57,6 +64,13 @@ const share = (v, test) => (v.length ? v.filter(test).length / v.length : NaN);
 {
   const top5 = scope.filter((d) => d.slot === SLOTS[0]), second = scope.filter((d) => d.slot === "2nd round");
   const starters = scope.filter((d) => d.role === "Starter");
+  // the longest-playing 2nd-rounder and undrafted player in range: the ones who beat their draft slot
+  const busiest = (v) => d3.greatest(v, (d) => d.minutes);
+  const steal = (d, label) => d && {src: headshotUrl(d.athlete_id), round: true, label, name: d.player, value: `${mpg(d).toFixed(1)} min`, sub: `a game · ${d.team} · ${seasonLabel(d.season)}`};
+  banner.set({
+    giant: giantSeason(season, seasons.filter((s) => s < latest)),
+    cards: [steal(busiest(second), "Most minutes, 2nd round"), steal(busiest(scope.filter((d) => d.slot === "Undrafted")), "Most minutes, undrafted")].filter(Boolean)
+  });
   tiles.top.set(share(top5, (d) => d.role === "Starter"), {format: pct, note: `of ${num(top5.length)} player-seasons from picks 1–5`});
   tiles.second.set(share(second, (d) => d.role === "Starter" || d.role === "Rotation"), {format: pct, note: "start or play 20+ minutes a game"});
   tiles.undrafted.set(share(starters, (d) => d.slot === "Undrafted"), {format: pct, note: `of ${num(starters.length)} starter seasons`});

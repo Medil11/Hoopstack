@@ -4,9 +4,10 @@ toc: false
 ---
 
 ```js
-import {seasonLabel} from "./components/season.js";
+import {seasonLabel, giantSeason} from "./components/season.js";
 import {shotChart, hexTotals, legend} from "./components/shotchart.js";
-import {tween} from "./components/ui.js";
+import {tween, logoUrl, headshotUrl} from "./components/ui.js";
+import {hero} from "./components/hero.js";
 
 const columns = (t) => Object.fromEntries(t.schema.fields.map((f) => [f.name, t.getChild(f.name).toArray()]));
 // rows are sorted by kind, id: one [start, end) range per team, player and the league ("0:0")
@@ -29,9 +30,11 @@ const teams = shooters.filter((d) => d.kind === 1).sort((a, b) => a.name.localeC
 const memory = {player: players.find((d) => d.name === "Stephen Curry") ?? players[0]};
 ```
 
-# Shot charts
+```js
+const banner = hero({kicker: "Shot charts · every field goal since 2021-22", lede: "Where a player or team shoots from, and how well, against the whole league from the same spots."});
+```
 
-<p class="lede">Where a player or team shoots from, and how well, against the whole league from the same spots. Every field goal since 2021-22.</p>
+<div class="hero-slot">${banner.node}</div>
 
 ```js
 const modeInput = Inputs.radio(["Player", "Team"], {value: "Player"});
@@ -110,6 +113,15 @@ const zoneTable = html`<div class="zones">${zoneNames.map(
     ? `${season ? seasonLabel(season) : "All seasons"} · ${fga.toLocaleString("en-US")} shots`
     : `No shots in ${seasonLabel(season)}`;
   chart.update(hexes, league, fga);
+  banner.set({
+    title: entity.name,
+    giant: giantSeason(season, seasons),
+    cards: [{
+      src: entity.kind === 2 ? headshotUrl(entity.id) : logoUrl(entity.team, false, 144), round: entity.kind === 2,
+      label: entity.kind === 2 ? `Player · ${entity.team}` : "Team", name: entity.name,
+      value: fga ? d3.format(".1%")(fgm / fga) : "—", sub: fga ? `from the field · ${fga.toLocaleString("en-US")} shots` : "No shots"
+    }]
+  });
 
   const pct = d3.format(".1%"), signed = (v, f) => `${v >= 0 ? "▲" : "▼"} ${f(Math.abs(v))} vs league`;
   set(tiles.fga, fga, d3.format(",.0f"), `${fgm.toLocaleString("en-US")} made`);

@@ -1,82 +1,82 @@
 ---
 title: Teams
 toc: false
-sql:
-  team_games: ./data/team_games.arrow
 ---
 
 ```js
-import {seasonLabel} from "./components/season.js";
-import {tile, signed, record, winPct} from "./components/ui.js";
-```
+import {seasonLabel, giantSeason} from "./components/season.js";
+import {tile, signed, record, winPct, logoUrl} from "./components/ui.js";
+import {hero} from "./components/hero.js";
 
-# Teams
-
-<p class="lede">One team's seasons, and its season game by game.</p>
-
-```sql id=teams
-select distinct team, team_name, conference, division from team_games order by team_name
+const banner = hero({kicker: "Teams · one team's seasons, and its season game by game"});
 ```
 
 ```js
-const teamInput = Inputs.select(Array.from(teams), {format: (d) => d.team_name, width: 260});
+// plain JS over the Arrow file: no database engine to download first
+const teamGames = Array.from(await FileAttachment("data/team_games.arrow").arrow(), (r) => r.toJSON());
+const teams = d3.rollups(teamGames, (v) => v[0], (d) => d.team).map(([, d]) => d).sort((a, b) => a.team_name.localeCompare(b.team_name));
+const regularOnly = (d) => d.season_type === "Regular Season" && !d.is_cup_final;
+const ord = (n) => n + (n > 3 && n < 21 ? "th" : {1: "st", 2: "nd", 3: "rd"}[n % 10] ?? "th");
+```
+
+<div class="hero-slot">${banner.node}</div>
+
+```js
+const teamInput = Inputs.select(teams, {format: (d) => d.team_name, width: 260});
 const teamRow = Generators.input(teamInput);
-const tiles = {record: tile("Record"), diff: tile("Point differential"), split: tile("Home · away"), streak: tile("Streak")};
+const tiles = {diff: tile("Point differential"), split: tile("Home · away"), streak: tile("Streak")};
 ```
 
 ```js
 const team = teamRow.team;
-```
-
-```sql id=by_season
-select season, count(*) filter (where is_win)::int as w, count(*) filter (where not is_win)::int as l, avg(is_win::int) as pct
-from team_games
-where team = ${team} and season_type = 'Regular Season' and not is_cup_final
-group by season order by season
+const by_season = d3.rollups(teamGames.filter((d) => d.team === team && regularOnly(d)), (v) => {
+  const w = v.filter((d) => d.is_win).length;
+  return {w, l: v.length - w, pct: w / v.length};
+}, (d) => d.season).map(([season, d]) => ({season, ...d})).sort((a, b) => a.season - b.season);
 ```
 
 ```js
-const seasonInput = Inputs.radio(Array.from(by_season, (d) => d.season).reverse(), {format: seasonLabel, value: by_season.get(by_season.numRows - 1).season});
+const seasonInput = Inputs.radio(by_season.map((d) => d.season).reverse(), {format: seasonLabel, value: by_season.at(-1).season});
 const season = Generators.input(seasonInput);
 ```
 
 <div class="controls">${teamInput}<div class="pills">${seasonInput}</div></div>
 
-<h2 class="chart-title">${teamRow.team_name}</h2>
-<p class="muted" style="margin-top: 0.25rem">${teamRow.conference}ern Conference · ${teamRow.division} division · ${seasonLabel(season)} regular season</p>
-
 <div class="tiles">${Object.values(tiles).map((t) => t.node)}</div>
 
-```sql id=log
-select
-    row_number() over (order by game_date, game_id)::int as game,
-    game_date::varchar as game_date, season_type, is_cup_final, opponent, is_home, points, opponent_points, is_win,
-    sum(case when is_win then 1 else -1 end) over (
-        partition by season_type order by game_date, game_id rows between unbounded preceding and current row
-    )::int as over_500
-from team_games
-where team = ${team} and season = ${season}
-order by game_date, game_id
-```
-
-```sql id=ranks
-with t as (
-    select team, conference, avg(is_win::int) as pct, avg(points - opponent_points) as diff
-    from team_games
-    where season = ${season} and season_type = 'Regular Season' and not is_cup_final
-    group by all
-)
-select team, row_number() over (partition by conference order by pct desc, diff desc)::int as rank from t
+```js
+// the season game by game; over_500 = wins minus losses so far, counted apart for the regular season and the postseason
+const log = (() => {
+  const g = teamGames.filter((d) => d.team === team && d.season === season).sort((a, b) => d3.ascending(a.game_date, b.game_date) || d3.ascending(a.game_id, b.game_id));
+  const run = new Map();
+  return g.map((d, k) => {
+    run.set(d.season_type, (run.get(d.season_type) ?? 0) + (d.is_win ? 1 : -1));
+    return {...d, game: k + 1, over_500: run.get(d.season_type)};
+  });
+})();
+// conference rank: win %, then point differential
+const rank = (() => {
+  const rows = d3.rollups(teamGames.filter((d) => d.season === season && regularOnly(d)), (v) => ({
+    conference: v[0].conference, pct: d3.mean(v, (d) => d.is_win), diff: d3.mean(v, (d) => d.points - d.opponent_points)
+  }), (d) => d.team).map(([team, d]) => ({team, ...d})).filter((d) => d.conference === teamRow.conference);
+  return rows.sort((a, b) => b.pct - a.pct || b.diff - a.diff).findIndex((d) => d.team === team) + 1;
+})();
 ```
 
 ```js
-const games = Array.from(log);
+const games = log;
 const regular = games.filter((d) => d.season_type === "Regular Season" && !d.is_cup_final);
 {
   const w = regular.filter((d) => d.is_win).length, l = regular.length - w;
-  const rank = Array.from(ranks).find((d) => d.team === team)?.rank;
-  const ord = (n) => n + (n > 3 && n < 21 ? "th" : {1: "st", 2: "nd", 3: "rd"}[n % 10] ?? "th");
-  tiles.record.set(record(w, l), {note: `${winPct(w / regular.length)}${rank ? ` · ${ord(rank)} in the ${teamRow.conference}` : ""}`});
+  banner.set({
+    title: teamRow.team_name,
+    giant: giantSeason(season),
+    cards: [{
+      src: logoUrl(team, false, 144), label: `${teamRow.conference}ern Conference · ${teamRow.division}`,
+      name: rank ? `${ord(rank)} in the ${teamRow.conference}` : "Regular season", value: record(w, l),
+      sub: regular.length ? `${winPct(w / regular.length)} · regular season` : "No regular-season game yet"
+    }]
+  });
 
   const pts = d3.mean(regular, (d) => d.points), opp = d3.mean(regular, (d) => d.opponent_points);
   tiles.diff.set(pts - opp, {format: (v) => signed(v), note: `${pts.toFixed(1)} scored, ${opp.toFixed(1)} allowed`});
