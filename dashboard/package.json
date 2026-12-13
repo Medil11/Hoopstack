@@ -1,0 +1,19 @@
+{
+  "name": "nba-dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "observable preview",
+    "build": "observable build"
+  },
+  "dependencies": {
+    "@observablehq/framework": "^1.13.4"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "overrides": {
+    "esbuild": "npm:esbuild-wasm@^0.27.3",
+    "rollup": "npm:@rollup/wasm-node@^4.0.0"
+  }
+}

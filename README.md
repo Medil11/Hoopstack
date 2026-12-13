@@ -2,9 +2,11 @@
 
 Every NBA game since 2021-22, from ESPN's public API to a tested star schema, refreshed daily.
 
+**Dashboard: https://medil11.github.io/NBA-DataWarehouse/** (standings, player leaders, teams).
+
 ![Architecture: ESPN API to raw JSON, Parquet, dbt staging and marts in DuckDB, orchestrated by Dagster](docs/architecture.drawio.svg)
 
-Dashed boxes are planned. The image is also the draw.io diagram:
+The image is also the draw.io diagram:
 [open it in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FMedil11%2FNBA-DataWarehouse%2Fmain%2Fdocs%2Farchitecture.drawio.svg), or open [`docs/architecture.drawio.svg`](docs/architecture.drawio.svg) in draw.io desktop or VS Code
 (Draw.io Integration extension) to edit it.
 
@@ -18,7 +20,7 @@ Dashed boxes are planned. The image is also the draw.io diagram:
 | 3 | Player team history (SCD type 2), incremental models | done |
 | 4 | Dagster: daily partitions, backfill of 5 seasons | done |
 | 5 | Hugging Face dataset + MotherDuck + daily GitHub Actions run | done |
-| 6 | Dashboard (Evidence on GitHub Pages) | next |
+| 6 | Dashboard (Observable Framework on GitHub Pages) | in progress |
 
 ## What is in it
 
@@ -70,6 +72,20 @@ with a date range:
 
 Repository settings it needs: secrets `HF_TOKEN` (write access to the dataset) and `MOTHERDUCK_TOKEN`, variable
 `NBAWH_HF_DATASET` (`user/dataset`). First upload of a local `data/`: `python -m nbawh.hub push --all`.
+
+### Dashboard
+
+`dashboard/` is an [Observable Framework](https://observablehq.com/framework/) site. Its data loaders
+(`dashboard/src/data/*.parquet.py`) run one SQL query each on the warehouse at build time and ship small Parquet files
+(~400 KB); the pages query them in the browser with DuckDB. `.github/workflows/dashboard.yml` rebuilds it from
+MotherDuck after every successful daily run and deploys it to GitHub Pages.
+
+```bash
+cd dashboard && npm install
+NBAWH_PYTHON=../.venv/Scripts/python npm run dev   # preview on http://localhost:3000, from the local data/nba.duckdb
+```
+
+`package.json` swaps esbuild and rollup for their WebAssembly builds: Windows Smart App Control blocks the native ones.
 
 ## Layout
 

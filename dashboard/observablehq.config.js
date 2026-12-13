@@ -1,0 +1,12 @@
+// Observable Framework: https://observablehq.com/framework/config
+export default {
+  title: "NBA data warehouse",
+  root: "src",
+  pages: [
+    {name: "Player leaders", path: "/players"},
+    {name: "Teams", path: "/teams"}
+  ],
+  // data loaders run on the Python that has duckdb: the project's virtual environment locally, setup-python in CI
+  interpreters: {".py": [process.env.NBAWH_PYTHON ?? "python"]},
+  footer: "Data from ESPN's public API, refreshed daily. Source: github.com/Medil11/NBA-DataWarehouse."
+};
