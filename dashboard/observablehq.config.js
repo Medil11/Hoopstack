@@ -2,6 +2,7 @@
 export default {
   title: "NBA data warehouse",
   root: "src",
+  style: "style.css", // the default theme plus the shared dashboard styles
   pages: [
     {name: "Player leaders", path: "/players"},
     {name: "Teams", path: "/teams"},

@@ -1,0 +1,90 @@
+/* Framework's default theme (light/dark by system setting), plus the dashboard's shared look */
+@import url("observablehq:default.css");
+@import url("observablehq:theme-air.css") (prefers-color-scheme: light);
+@import url("observablehq:theme-near-midnight.css") (prefers-color-scheme: dark);
+
+:root { --ease: cubic-bezier(0.65, 0, 0.35, 1); }
+
+.lede { color: var(--theme-foreground-muted); max-width: 640px; margin-top: 0.25rem; }
+
+/* Controls sit in one row, without the Inputs' own labels */
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin: 1.5rem 0 1rem; }
+.controls form { width: auto; margin: 0; }
+.controls form > label { display: none; }
+.controls .labeled > label { display: block; width: auto; color: var(--theme-foreground-muted); margin-right: 0.5rem; }
+.controls .labeled { display: flex; align-items: center; }
+
+/* Radio groups as segmented pills */
+.pills form > div { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.pills form > div > label { margin: 0; }
+.pills input { position: absolute; opacity: 0; pointer-events: none; }
+.pills form > div > label {
+  padding: 0.35rem 0.8rem; border-radius: 999px; cursor: pointer; font: 500 13px var(--sans-serif);
+  border: 1px solid var(--theme-foreground-faintest); color: var(--theme-foreground-muted);
+  transition: background 200ms, color 200ms, border-color 200ms;
+}
+.pills form > div > label:hover { border-color: var(--theme-foreground-faint); color: var(--theme-foreground); }
+.pills form > div > label:has(input:checked) { background: var(--theme-foreground-focus); border-color: var(--theme-foreground-focus); color: #fff; }
+.pills form > div > label:has(input:focus-visible) { outline: 2px solid var(--theme-foreground-focus); outline-offset: 2px; }
+
+.btn {
+  font: 600 13px var(--sans-serif); padding: 0.45rem 0.9rem; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--theme-foreground-faint); background: var(--theme-background-alt); color: var(--theme-foreground);
+  transition: background 150ms, border-color 150ms;
+}
+.btn:hover:not(:disabled) { border-color: var(--theme-foreground-focus); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+
+/* Stat tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; margin: 1rem 0; }
+.tiles .card, .stack .card { margin: 0; }
+.tile .big { display: block; font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; margin-top: 0.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .sub { font-size: 12px; color: var(--theme-foreground-muted); font-variant-numeric: tabular-nums; }
+
+.stack { display: grid; gap: 1rem; margin: 1rem 0; }
+.chart-title { font-size: 1.4rem !important; font-weight: 600 !important; }
+
+/* Charts and freshly drawn rows ease in when the selection changes */
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.observablehq > [class^="plot-"], .rise { animation: rise 450ms var(--ease) both; }
+.rise { animation-delay: calc(var(--i, 0) * 18ms); }
+
+/* Plain tables */
+.board { width: 100%; border-collapse: collapse; font: 13px var(--sans-serif); font-variant-numeric: tabular-nums; max-width: none; }
+.board th { font-weight: 500; color: var(--theme-foreground-muted); text-align: right; padding: 0 0.4rem 0.5rem; border-bottom: 1px solid var(--theme-foreground-faintest); }
+.board td { text-align: right; padding: 0.45rem 0.4rem; border-bottom: 1px solid var(--theme-foreground-faintest); }
+.board .l { text-align: left; }
+.board td.team { max-width: 0; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board tr:last-child td { border-bottom: none; }
+.board tbody tr { transition: background 150ms; }
+.board tbody tr:hover { background: var(--theme-foreground-faintest); }
+.board .cut td { border-bottom: 1px dashed var(--theme-foreground-faint); }
+.rank { color: var(--theme-foreground-muted); width: 1.5rem; }
+.abbr {
+  display: inline-block; min-width: 2.6rem; padding: 0.1rem 0.35rem; margin-right: 0.6rem; border-radius: 6px; text-align: center;
+  font: 600 11px var(--monospace); background: var(--theme-foreground-faintest); color: var(--theme-foreground);
+}
+.muted { color: var(--theme-foreground-muted); }
+.pos { color: var(--hot); }
+.neg { color: var(--cold); }
+
+/* W/L chips */
+.wl { display: inline-block; width: 1.4rem; text-align: center; border-radius: 4px; font: 600 11px var(--sans-serif); padding: 0.05rem 0; }
+.wl.w { background: var(--theme-foreground-focus); color: #fff; }
+.wl.l { background: var(--theme-foreground-faintest); color: var(--theme-foreground-muted); }
+.dots { display: inline-flex; gap: 2px; vertical-align: middle; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--theme-foreground-faint); }
+.dots i.w { background: var(--theme-foreground-focus); }
+
+/* Horizontal bar inside a row */
+.bar { position: relative; height: 8px; border-radius: 4px; background: var(--theme-foreground-faintest); }
+.bar > span { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--theme-foreground-focus); transition: width 700ms var(--ease); }
+
+/* Hot and cold, the same pair as the shot chart's colors */
+:root { --hot: #ec4647; --cold: #257de0; }
+@media (prefers-color-scheme: dark) { :root { --hot: #eb6263; --cold: #338ced; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .observablehq > [class^="plot-"], .rise { animation: none; }
+  .bar > span { transition: none; }
+}

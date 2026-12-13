@@ -145,17 +145,6 @@ export function shotChart({dark}) {
   return {node: wrap.node(), update, color};
 }
 
-// Number that counts to its new value
-export function tween(el, value, format) {
-  const from = el.__value ?? value;
-  el.__value = value;
-  d3.select(el).transition().duration(ms(650)).ease(d3.easeCubicOut)
-    .tween("text", () => {
-      const i = d3.interpolateNumber(from, value);
-      return (t) => (el.textContent = format(i(t)));
-    });
-}
-
 // Legend for the hexagons: size = how often, color = FG% against the league from the same spots
 export function legend(color) {
   const w = 220;

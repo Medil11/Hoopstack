@@ -5,7 +5,8 @@ toc: false
 
 ```js
 import {seasonLabel} from "./components/season.js";
-import {shotChart, hexTotals, tween, legend} from "./components/shotchart.js";
+import {shotChart, hexTotals, legend} from "./components/shotchart.js";
+import {tween} from "./components/ui.js";
 
 const columns = (t) => Object.fromEntries(t.schema.fields.map((f) => [f.name, t.getChild(f.name).toArray()]));
 // rows are sorted by kind, id: one [start, end) range per team, player and the league ("0:0")
@@ -30,14 +31,14 @@ const memory = {player: players.find((d) => d.name === "Stephen Curry") ?? playe
 
 # Shot charts
 
-Where a player or team shoots from, and how well, against the whole league from the same spots. Every field goal since 2021-22.
+<p class="lede">Where a player or team shoots from, and how well, against the whole league from the same spots. Every field goal since 2021-22.</p>
 
 ```js
 const modeInput = Inputs.radio(["Player", "Team"], {value: "Player"});
 const mode = Generators.input(modeInput);
 const seasonInput = Inputs.select([0, ...seasons.toReversed()], {format: (s) => (s ? seasonLabel(s) : "All seasons"), value: 0});
 const season = Generators.input(seasonInput);
-const playButton = html`<button class="play" type="button">▶ Play seasons</button>`;
+const playButton = html`<button class="btn" type="button">▶ Play seasons</button>`;
 ```
 
 ```js
@@ -179,21 +180,11 @@ function zoneTotals(range, season) {
 Hexagons are 1.5 ft across the court. Size shows how often the shots come from there, color how well they go in against every NBA shot from the same spot. Small samples are pulled toward the league rate (8 shots' worth), so one lucky make doesn't light up a corner. Free throws and heaves from past 40 ft are left out.
 
 <style>
-.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin: 1.5rem 0 1rem; }
-.controls form { width: auto; margin: 0; }
-.controls form > label { display: none; }
-.play {
-  font: 600 13px var(--sans-serif); padding: 0.45rem 0.9rem; border-radius: 999px; cursor: pointer;
-  border: 1px solid var(--theme-foreground-faint); background: var(--theme-background-alt); color: var(--theme-foreground);
-  transition: background 150ms, border-color 150ms;
-}
-.play:hover:not(:disabled) { border-color: var(--theme-foreground-focus); }
-.play:disabled { opacity: 0.4; cursor: default; }
 .shot-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; }
 @media (max-width: 900px) { .shot-grid { grid-template-columns: 1fr; } }
 .shot-grid .card { margin: 0; }
+.side .tiles { grid-template-columns: 1fr 1fr; margin: 0; }
 .side { display: flex; flex-direction: column; gap: 1rem; }
-.chart-title { font-size: 1.4rem; }
 .shotchart { position: relative; margin-top: 0.75rem; }
 .shotchart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .shotchart .court .line { fill: none; stroke: var(--theme-foreground-faint); stroke-width: 1.25px; vector-effect: non-scaling-stroke; }
@@ -214,9 +205,6 @@ Hexagons are 1.5 ft across the court. Size shows how often the shots come from t
 .legend { display: block; width: 100%; max-width: 460px; margin: 0.75rem auto 0; overflow: visible; }
 .legend text { font: 10px var(--sans-serif); fill: var(--theme-foreground-muted); }
 .legend .swatch { fill: var(--theme-foreground-faint); }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.tile .big { display: block; font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; margin-top: 0.25rem; }
-.tile .sub { font-size: 12px; color: var(--theme-foreground-muted); font-variant-numeric: tabular-nums; }
 .zones { display: grid; gap: 0.6rem; margin-top: 0.75rem; }
 .zone { display: grid; grid-template-columns: 8.5rem 1fr 3.5rem 3rem; align-items: center; gap: 0.75rem; font-size: 13px; font-variant-numeric: tabular-nums; }
 .zone .zname { color: var(--theme-foreground); }
