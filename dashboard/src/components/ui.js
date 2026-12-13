@@ -35,3 +35,9 @@ export const signed = (v, digits = 1) => (v > 0 ? "+" : v < 0 ? "−" : "") + Ma
 export const record = (w, l) => `${w}–${l}`;
 // .615, the way standings print a win percentage
 export const winPct = (p) => p.toFixed(3).replace(/^0/, "");
+
+// ESPN's team logo, by ESPN abbreviation; the dark variant is drawn for dark backgrounds
+export const logoUrl = (abbr, dark = false, size = 80) =>
+  `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500${dark ? "-dark" : ""}/${abbr.toLowerCase()}.png&h=${size}&w=${size}`;
+export const logo = (abbr, {dark = false, size = 20} = {}) =>
+  html`<img class="logo" src=${logoUrl(abbr, dark, size * 2)} width=${size} height=${size} alt="" loading="lazy">`;
