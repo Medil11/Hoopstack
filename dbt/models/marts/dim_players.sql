@@ -17,6 +17,8 @@ select
     a.birth_city,
     a.birth_state,
     a.birth_country,
+    bp.lat as birth_lat,
+    bp.lon as birth_lon,
     a.birth_date,
     a.height_in,
     a.weight_lb,
@@ -25,3 +27,5 @@ select
     a.draft_pick
 from latest
 left join {{ ref('stg_espn__athletes') }} a using (athlete_id)
+-- same key as nbawh.geocode.place(): missing parts are skipped
+left join {{ ref('stg_osm__birth_places') }} bp on bp.place = concat_ws(', ', a.birth_city, a.birth_state, a.birth_country)

@@ -17,3 +17,12 @@ sources:
           meta:
             external_location: >-
               read_parquet('{{ env_var('NBAWH_PARQUET', '../data/parquet') }}/athletes/data.parquet')
+
+  - name: osm
+    description: Birthplace coordinates from OpenStreetMap's Nominatim, written by `python -m nbawh.geocode` (ODbL).
+    tables:
+      - name: birth_places
+        config:
+          meta:
+            external_location: >-
+              read_parquet('{{ env_var('NBAWH_PARQUET', '../data/parquet') }}/birth_places/data.parquet')

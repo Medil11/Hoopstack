@@ -16,7 +16,7 @@ const countries = feature(world, world.objects.countries).features.filter((d) =>
 const usAtlas = await fetch(import.meta.resolve("npm:us-atlas/states-10m.json")).then((r) => r.json());
 const states = feature(usAtlas, usAtlas.objects.states).features;
 
-const table = await FileAttachment("data/birthplaces.arrow").arrow();
+const table = await FileAttachment("data/bios.arrow").arrow();
 const rows = Array.from(table, (r) => ({...r.toJSON(), country: atlasName(r.birth_country, r.birth_city)}));
 const seasons = Array.from(new Set(rows.map((d) => d.season))).sort();
 const pct = d3.format(".0%"), pct1 = d3.format(".1%"), num = d3.format(",");
@@ -57,6 +57,12 @@ const byState = d3.rollups(usBorn.filter((d) => d.birth_state), (v) => ({value: 
   .map(([name, d]) => ({name, ...d}))
   .sort((a, b) => b.value - a.value);
 const stateValue = new Map(byState.map((d) => [d.name, d]));
+// birth cities with coordinates (from OpenStreetMap): "Compton, CA", "Paris, France"
+const cities = d3.rollups(known.filter((d) => d.birth_lat != null), (v) => ({value: d3.sum(v, (d) => d[measure]), players: v.sort(byMeasure)}), (d) => [d.birth_city, d.birth_state, d.birth_country].join("|"))
+  .map(([key, d]) => {
+    const p = d.players[0];
+    return {key, ...d, name: [p.birth_city, p.birth_state ?? p.birth_country].join(", "), country: p.country, state: p.country === US && p.birth_state ? stateName(p.birth_state) : null, lat: p.birth_lat, lon: p.birth_lon};
+  });
 const abroad = byCountry.filter((d) => d.name !== US);
 const unit = measure === "players" ? "players" : measure === "points" ? "points" : "minutes";
 const names = (d) => d.players.slice(0, 3).map((p) => p.player).join(", ") + (d.players.length > 3 ? ", …" : "");
@@ -81,12 +87,12 @@ const map = worldMap({countries, states, dark});
 ```
 
 ```js
-map.update({countries: countryValue, states: stateValue, unit, total, measure});
+map.update({countries: countryValue, states: stateValue, cities, unit, total, measure});
 ```
 
 <div class="card">
   <h2>The world</h2>
-  <h3>${legendTitle}, log scale. Click a country to fly there and list its players; in the US, click a state. Drag to pan, Ctrl + scroll or the buttons to zoom.</h3>
+  <h3>${legendTitle}, log scale. Each dot is a birth city. Click a country, a state or a city to fly there and see its players; zoom in and the dots turn into faces. Drag to pan, Ctrl + scroll or the buttons to zoom.</h3>
   ${map.node}
   ${missing.length ? html`<p class="muted small">Not on this map (too small, or a country that no longer exists): ${missing.map((d) => `${d.name} (${num(d.value)})`).join(", ")}.</p>` : ""}
 </div>
@@ -260,7 +266,7 @@ const verdict = (holds) => html`<span class=${`verdict ${holds ? "yes" : "no"}`}
 .wm-total .big { font-size: 1.8rem; font-weight: 700; color: var(--theme-foreground); font-variant-numeric: tabular-nums; }
 .wm-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 0.15rem; padding-right: 0.25rem; }
 .wm-row {
-  display: grid; grid-template-columns: 1.4rem minmax(0, 1fr) 2.8rem 4.6rem; align-items: center; gap: 0.5rem; text-align: left;
+  display: grid; grid-template-columns: 1.4rem 32px minmax(0, 1fr) 2.8rem 4.6rem; align-items: center; gap: 0.5rem; text-align: left;
   font: 13px var(--sans-serif); font-variant-numeric: tabular-nums; color: var(--theme-foreground);
   padding: 0.35rem 0.4rem; border: 0; border-radius: 6px; background: none; transition: background 150ms;
 }
@@ -272,5 +278,32 @@ button.wm-row { grid-template-columns: 1.4rem minmax(0, 1fr) 4.6rem; cursor: poi
 .wm-name small { color: var(--theme-foreground-muted); font-size: 11px; }
 .wm-val { text-align: right; font-weight: 600; }
 .wm-row .abbr { margin: 0; min-width: 0; width: 100%; }
-@media (prefers-reduced-motion: reduce) { .wm-country, .wm-state { transition: none; } }
+.wm-city { fill: var(--hot); fill-opacity: 0.85; stroke: var(--theme-background); stroke-width: 1px; vector-effect: non-scaling-stroke; cursor: pointer; transition: opacity 300ms; }
+.wm-city:hover { fill-opacity: 1; stroke: var(--theme-foreground); }
+.wm-city.faced { opacity: 0; }
+.wm-city.active { stroke: var(--theme-foreground); stroke-width: 2px; }
+.wm-faces { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.wm-face {
+  position: absolute; transform: translate(-50%, -50%); padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto;
+  animation: pop 350ms var(--ease) both; transition: transform 150ms;
+}
+.wm-face:hover, .wm-face.active { transform: translate(-50%, -50%) scale(1.35); z-index: 2; }
+.wm-face .face { border: 2px solid var(--hot); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+.wm-face.active .face { border-color: var(--theme-foreground); }
+.wm-count {
+  position: absolute; right: -6px; top: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px;
+  font: 700 10px/18px var(--sans-serif); color: #fff; background: var(--theme-foreground-focus);
+}
+@keyframes pop { from { opacity: 0; transform: translate(-50%, -50%) scale(0.3); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+.wm-tipfaces { display: flex; gap: 4px; margin: 0.35rem 0 0.1rem; }
+.wm-dotkey { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.3rem; }
+.wm-dotkey i { width: 8px; height: 8px; border-radius: 50%; background: var(--hot); }
+.wm-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.6rem; }
+.wm-chips button {
+  font: 12px var(--sans-serif); padding: 0.15rem 0.55rem; border-radius: 999px; cursor: pointer; color: var(--theme-foreground);
+  border: 1px solid var(--theme-foreground-faint); background: none; transition: border-color 150ms;
+}
+.wm-chips button:hover { border-color: var(--hot); }
+.wm-chips span { color: var(--theme-foreground-muted); }
+@media (prefers-reduced-motion: reduce) { .wm-country, .wm-state { transition: none; } .wm-face { animation: none; } }
 </style>

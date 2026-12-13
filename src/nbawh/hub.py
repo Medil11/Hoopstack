@@ -14,7 +14,11 @@ from datetime import date, timedelta
 from huggingface_hub import snapshot_download, upload_folder
 
 REPO_TYPE = "dataset"
-ATHLETES = ["raw/athletes/*", "parquet/athletes/*"]  # player bios: not split by day, sent with every push
+ATHLETES = [
+    "raw/athletes/*",
+    "parquet/athletes/*",
+    "parquet/birth_places/*",
+]  # bios, birthplace coordinates: sent every push
 
 
 def day_patterns(day: date) -> list[str]:

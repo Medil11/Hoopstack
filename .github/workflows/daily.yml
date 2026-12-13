@@ -59,6 +59,9 @@ jobs:
       - name: Player bios from ESPN
         run: python -m nbawh.athletes # only players not seen before: the first run fetches ~1,500 (about 30 min)
 
+      - name: Birthplace coordinates from OpenStreetMap
+        run: python -m nbawh.geocode # only places not seen before
+
       - name: Push to Hugging Face
         run: python -m nbawh.hub push "$START" "$END"
 

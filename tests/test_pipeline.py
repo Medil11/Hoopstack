@@ -26,6 +26,10 @@ class FakeEspn:
         self.calls.append(event_id)
         return gzip.decompress((FIX / f"summary_{GAME}.json.gz").read_bytes())
 
+    def get(self, url, **params):  # Nominatim
+        self.calls.append(params["q"])
+        return b'[{"lat": "41.08", "lon": "-81.52", "display_name": "Akron, Ohio", "addresstype": "city"}]'
+
     def athlete(self, athlete_id):
         self.calls.append(athlete_id)
         return b'{"birthPlace": {"city": "Akron", "state": "OH", "country": "USA"}, "dateOfBirth": "1988-03-14T08:00Z"}'
@@ -76,12 +80,23 @@ def test_athletes_update(tmp_path):
     assert len(rows) == 26 and rows[0]["birth_country"] == "USA"
 
 
+def test_geocode_update(tmp_path):
+    """Each birthplace is looked up once: the 26 fake players share Akron, OH."""
+    from nbawh.geocode import update
+
+    test_athletes_update(tmp_path)
+    osm = FakeEspn()
+    assert update(osm, tmp_path.as_posix()) == 1 and osm.calls == ["Akron, OH, USA"]
+    assert update(osm, tmp_path.as_posix()) == 0
+    assert pq.read_table(tmp_path / "parquet/birth_places/data.parquet").to_pylist()[0]["lat"] == 41.08
+
+
 def test_dbt_build(tmp_path, monkeypatch):
     """Models build and every dbt test passes on the recorded game, then again incrementally after a re-run day."""
     import duckdb
     from dbt.cli.main import dbtRunner
 
-    test_athletes_update(tmp_path)
+    test_geocode_update(tmp_path)
     monkeypatch.setenv("NBAWH_PARQUET", (tmp_path / "parquet").as_posix())
     monkeypatch.setenv("NBAWH_DUCKDB", (tmp_path / "nba.duckdb").as_posix())
     project = str(Path(__file__).parents[1] / "dbt")
