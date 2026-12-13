@@ -4,6 +4,7 @@
 
 :root {
   --ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --observablehq-max-width: 100vw; /* full width: the menu against the left edge, the dashboard takes the rest */
   --theme-background: #f3f1ec;
   --theme-background-alt: #ffffff;
   --theme-foreground: #1b1f26;
