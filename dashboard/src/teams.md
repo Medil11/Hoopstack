@@ -2,7 +2,7 @@
 title: Teams
 toc: false
 sql:
-  team_games: ./data/team_games.parquet
+  team_games: ./data/team_games.arrow
 ---
 
 ```js

@@ -2,8 +2,8 @@
 title: Standings
 toc: false
 sql:
-  team_games: ./data/team_games.parquet
-  games: ./data/games.parquet
+  team_games: ./data/team_games.arrow
+  games: ./data/games.arrow
 ---
 
 ```js

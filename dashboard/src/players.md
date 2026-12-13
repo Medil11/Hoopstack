@@ -2,7 +2,7 @@
 title: Player leaders
 toc: false
 sql:
-  player_seasons: ./data/player_seasons.parquet
+  player_seasons: ./data/player_seasons.arrow
 ---
 
 ```js

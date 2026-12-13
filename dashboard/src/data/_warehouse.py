@@ -1,4 +1,7 @@
-"""Shared by the data loaders: run one query on the warehouse, write the result to stdout as Parquet.
+"""Shared by the data loaders: run one query on the warehouse, write the result to stdout as an Arrow IPC stream.
+
+Arrow, not Parquet: GitHub Pages gzips files, which breaks DuckDB-WASM's byte-range reads of Parquet;
+Framework downloads .arrow files whole.
 
 NBAWH_WAREHOUSE is md:nba in the daily build (MotherDuck); by default, the local data/nba.duckdb.
 """
@@ -8,7 +11,7 @@ import sys
 from pathlib import Path
 
 import duckdb
-import pyarrow.parquet as pq
+import pyarrow as pa
 
 LOCAL = Path(__file__).parents[3] / "data" / "nba.duckdb"
 
@@ -16,4 +19,6 @@ LOCAL = Path(__file__).parents[3] / "data" / "nba.duckdb"
 def emit(query: str) -> None:
     target = os.environ.get("NBAWH_WAREHOUSE", str(LOCAL))
     con = duckdb.connect(target, read_only=not target.startswith("md:"))
-    pq.write_table(con.sql(query).to_arrow_table(), sys.stdout.buffer)
+    table = con.sql(query).to_arrow_table()
+    with pa.ipc.new_stream(sys.stdout.buffer, table.schema) as out:
+        out.write_table(table)

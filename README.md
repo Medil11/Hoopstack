@@ -76,7 +76,7 @@ Repository settings it needs: secrets `HF_TOKEN` (write access to the dataset) a
 ### Dashboard
 
 `dashboard/` is an [Observable Framework](https://observablehq.com/framework/) site. Its data loaders
-(`dashboard/src/data/*.parquet.py`) run one SQL query each on the warehouse at build time and ship small Parquet files
+(`dashboard/src/data/*.arrow.py`) run one SQL query each on the warehouse at build time and ship small Arrow files
 (~400 KB); the pages query them in the browser with DuckDB. `.github/workflows/dashboard.yml` rebuilds it from
 MotherDuck after every successful daily run and deploys it to GitHub Pages.
 
