@@ -1,6 +1,7 @@
 // Observable Framework: https://observablehq.com/framework/config
 export default {
   title: "Hoopstack",
+  head: '<link rel="icon" href="logo.svg" type="image/svg+xml">',
   root: "src",
   style: "style.css", // the default theme plus the shared dashboard styles
   pages: [

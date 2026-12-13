@@ -17,7 +17,11 @@
 
 /* Left pane: a slice of the same sky, the current page as a white card */
 #observablehq-sidebar { background: linear-gradient(180deg, #d4e1ef 0%, #e9eef3 45%, #f3f1ec 100%); border-right: none; }
-#observablehq-sidebar > ol:first-child > li > a { font: 500 18px var(--serif); color: var(--theme-foreground); }
+#observablehq-sidebar > ol:first-child > li > a { display: flex; align-items: center; gap: 10px; font: 500 18px var(--serif); color: var(--theme-foreground); }
+/* the Hoopstack mark before the name (same drawing as logo.svg) */
+#observablehq-sidebar > ol:first-child > li > a::before { content: ""; flex: none; width: 26px; height: 26px; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2223%22 fill=%22%232b63d9%22/%3E%3Ccircle cx=%2266%22 cy=%2224%22 r=%228%22 fill=%22%23fff%22/%3E%3Crect x=%2219%22 y=%2239%22 width=%2262%22 height=%2210%22 rx=%225%22 fill=%22%23fff%22/%3E%3Crect x=%2228%22 y=%2255%22 width=%2244%22 height=%2210%22 rx=%225%22 fill=%22%23fff%22 fill-opacity=%22.8%22/%3E%3Crect x=%2237%22 y=%2271%22 width=%2226%22 height=%2210%22 rx=%225%22 fill=%22%23fff%22 fill-opacity=%22.6%22/%3E%3C/svg%3E") center / contain no-repeat; }
+/* the menu is always shown on wide screens, so its fold button goes; phones keep it to close the menu */
+@media (min-width: calc(640px + 6rem + 272px)) { #observablehq-sidebar-close { display: none; } }
 #observablehq-sidebar > ol:first-child::before { background: #d4e1ef; }
 #observablehq-sidebar > ol, #observablehq-sidebar > section { border-bottom-color: var(--hairline); }
 #observablehq-sidebar li a { border-radius: 10px; color: #3f4855; transition: background 150ms, color 150ms; }

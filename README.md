@@ -1,4 +1,4 @@
-# Hoopstack
+# <img src="docs/logo.svg" width="36" alt=""> Hoopstack
 
 Every NBA game since 2021-22, from ESPN's public API to a tested star schema, refreshed daily.
 
