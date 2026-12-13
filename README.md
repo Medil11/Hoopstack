@@ -2,14 +2,14 @@
 
 Every NBA game since 2021-22, from ESPN's public API to a tested star schema, refreshed daily.
 
-**Dashboard: https://medil11.github.io/hoopstack/** (standings, player leaders, teams, shot charts, birthplaces, draft to role).
+**Dashboard: https://medil11.github.io/Hoopstack/** (standings, player leaders, teams, shot charts, birthplaces, draft to role).
 
-[![Dashboard: the Standings page, with the conference leaders and their logos above the standings of both conferences](docs/dashboard.png)](https://medil11.github.io/hoopstack/)
+[![Dashboard: the Standings page, with the conference leaders and their logos above the standings of both conferences](docs/dashboard.png)](https://medil11.github.io/Hoopstack/)
 
 ![Architecture: ESPN API to raw JSON, Parquet, dbt staging and marts in DuckDB, orchestrated by Dagster](docs/architecture.drawio.svg)
 
 The image is also the draw.io diagram:
-[open it in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FMedil11%2Fhoopstack%2Fmain%2Fdocs%2Farchitecture.drawio.svg), or open [`docs/architecture.drawio.svg`](docs/architecture.drawio.svg) in draw.io desktop or VS Code
+[open it in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FMedil11%2FHoopstack%2Fmain%2Fdocs%2Farchitecture.drawio.svg), or open [`docs/architecture.drawio.svg`](docs/architecture.drawio.svg) in draw.io desktop or VS Code
 (Draw.io Integration extension) to edit it.
 
 ## Status
@@ -22,7 +22,7 @@ The image is also the draw.io diagram:
 | 3 | Player team history (SCD type 2), incremental models | done |
 | 4 | Dagster: daily partitions, backfill of 5 seasons | done |
 | 5 | Hugging Face dataset + MotherDuck + daily GitHub Actions run | done |
-| 6 | Dashboard (Observable Framework on GitHub Pages) | done: [live](https://medil11.github.io/hoopstack/) |
+| 6 | Dashboard (Observable Framework on GitHub Pages) | done: [live](https://medil11.github.io/Hoopstack/) |
 
 ## What is in it
 
