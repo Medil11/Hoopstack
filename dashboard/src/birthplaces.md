@@ -229,8 +229,8 @@ const verdict = (holds) => html`<span class=${`verdict ${holds ? "yes" : "no"}`}
 .verdict { display: inline-block; font: 600 12px var(--sans-serif); padding: 0.2rem 0.6rem; border-radius: 999px; }
 .verdict.yes { background: var(--theme-foreground-focus); color: #fff; }
 .verdict.no { border: 1px solid var(--theme-foreground-faint); color: var(--theme-foreground-muted); }
-.worldmap { display: grid; grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr); align-items: start; gap: 1rem; margin-top: 1rem; }
-@media (max-width: 1100px) { .worldmap { grid-template-columns: 1fr; } .wm-panel { height: 400px; } }
+/* the map takes the full width; the panel sits under it, its rows in columns */
+.worldmap { display: grid; gap: 1.25rem; margin-top: 1rem; }
 .wm-map { position: relative; border-radius: 10px; overflow: hidden; background: var(--theme-background); }
 .wm-map svg { display: block; width: 100%; height: auto; cursor: grab; touch-action: none; }
 .wm-map svg:active { cursor: grabbing; }
@@ -257,14 +257,14 @@ const verdict = (holds) => html`<span class=${`verdict ${holds ? "yes" : "no"}`}
 .wm-legend { position: absolute; left: 0.75rem; bottom: 0.6rem; font: 11px var(--sans-serif); color: var(--theme-foreground-muted); width: 200px; }
 .wm-ramp { display: block; height: 8px; border-radius: 4px; }
 .wm-scale { display: flex; justify-content: space-between; margin-top: 0.2rem; }
-.wm-panel { display: flex; flex-direction: column; height: 480px; overflow: hidden; }
+.wm-panel { display: flex; flex-direction: column; max-height: 520px; overflow: hidden; }
 .wm-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 13px; margin-bottom: 0.6rem; }
 .wm-crumbs button { font-size: 12px; padding: 0.2rem 0.6rem; border-radius: 999px; }
 .wm-crumbs span { color: var(--theme-foreground-muted); }
 .wm-hint { font-size: 12px; color: var(--theme-foreground-muted); margin: 0 0 0.6rem; }
 .wm-total { font-size: 12px; color: var(--theme-foreground-muted); margin-bottom: 0.6rem; }
 .wm-total .big { font-size: 1.8rem; font-weight: 700; color: var(--theme-foreground); font-variant-numeric: tabular-nums; }
-.wm-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: 0.15rem; padding-right: 0.25rem; }
+.wm-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); align-content: start; gap: 0.15rem 1.5rem; padding-right: 0.25rem; }
 .wm-row {
   display: grid; grid-template-columns: 1.4rem 32px minmax(0, 1fr) 2.8rem 4.6rem; align-items: center; gap: 0.5rem; text-align: left;
   font: 13px var(--sans-serif); font-variant-numeric: tabular-nums; color: var(--theme-foreground);
