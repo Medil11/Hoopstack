@@ -20,7 +20,7 @@ The image is also the draw.io diagram:
 | 3 | Player team history (SCD type 2), incremental models | done |
 | 4 | Dagster: daily partitions, backfill of 5 seasons | done |
 | 5 | Hugging Face dataset + MotherDuck + daily GitHub Actions run | done |
-| 6 | Dashboard (Observable Framework on GitHub Pages) | in progress |
+| 6 | Dashboard (Observable Framework on GitHub Pages) | done: [live](https://medil11.github.io/NBA-DataWarehouse/) |
 
 ## What is in it
 
