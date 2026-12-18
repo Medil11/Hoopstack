@@ -2,7 +2,9 @@ name: daily
 
 on:
   schedule:
-    - cron: "0 11 * * *" # 6:00 New York in winter, 7:00 in summer: every game of the previous US day is final
+    # Three tries a day: GitHub has started scheduled runs 6 to 21 hours late. A repeat is safe, it fetches the same days again.
+    # The first is at 3:17 New York in winter, 4:17 in summer: every game of the previous US day is final.
+    - cron: "17 8,11,14 * * *"
   workflow_dispatch:
     inputs:
       start:

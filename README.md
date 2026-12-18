@@ -6,7 +6,7 @@ Every NBA game since 2021-22, from ESPN's public API to a tested star schema, re
 
 [![Dashboard: the Standings page, with the conference leaders and their logos above the standings of both conferences](docs/dashboard.png)](https://medil11.github.io/Hoopstack/)
 
-![How Hoopstack works: ESPN and OpenStreetMap, raw JSON, Parquet, dbt and DuckDB, then the dashboard; Hugging Face, MotherDuck and GitHub Pages keep the copies; GitHub Actions runs it every morning at 11:00 UTC](docs/architecture.drawio.svg)
+![How Hoopstack works: ESPN and OpenStreetMap, raw JSON, Parquet, dbt and DuckDB, then the dashboard; Hugging Face, MotherDuck and GitHub Pages keep the copies; GitHub Actions runs it three times a day](docs/architecture.drawio.svg)
 
 The image is also the draw.io diagram:
 [open it in draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2FMedil11%2FHoopstack%2Fmain%2Fdocs%2Farchitecture.drawio.svg), or open [`docs/architecture.drawio.svg`](docs/architecture.drawio.svg) in draw.io desktop or VS Code
@@ -62,8 +62,8 @@ Windows with Smart App Control blocks the compiled add-on of `sqlglot` (used by 
 
 ### Daily in the cloud
 
-`.github/workflows/daily.yml` runs every day at 11:00 UTC (6:00 New York in winter), or by hand from the Actions tab
-with a date range:
+`.github/workflows/daily.yml` is scheduled at 08:17, 11:17 and 14:17 UTC, because GitHub often starts scheduled runs hours late
+(a repeat just fetches the same days again). It also runs by hand from the Actions tab with a date range:
 
 1. restore `data/` from the last run's cache, then download the Parquet files it lacks from the private
    Hugging Face dataset that keeps `data/` (`python -m nbawh.hub pull`);
