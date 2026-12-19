@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "observable preview",
-    "build": "observable build"
+    "build": "observable build",
+    "test": "node --test test/story.test.js"
   },
   "dependencies": {
     "@observablehq/framework": "^1.13.4"

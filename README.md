@@ -2,7 +2,7 @@
 
 Every NBA game since 2021-22, from ESPN's public API to a tested star schema, refreshed daily.
 
-**Dashboard: https://medil11.github.io/Hoopstack/** (standings, player leaders, teams, shot charts, birthplaces).
+**Dashboard: https://medil11.github.io/Hoopstack/** (standings, player leaders, teams, game replay, shot charts, birthplaces).
 
 [![Dashboard: the Standings page, with the conference leaders and their logos above the standings of both conferences](docs/dashboard.png)](https://medil11.github.io/Hoopstack/)
 

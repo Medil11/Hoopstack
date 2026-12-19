@@ -7,6 +7,7 @@ export default {
   pages: [
     {name: "Player leaders", path: "/players"},
     {name: "Teams", path: "/teams"},
+    {name: "Game replay", path: "/replay"},
     {name: "Shot charts", path: "/shots"},
     {name: "Birthplaces", path: "/birthplaces"}
   ],

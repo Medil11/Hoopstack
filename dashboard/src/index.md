@@ -160,13 +160,15 @@ for (const c of ["East", "West"]) boards[c].update(standings.filter((d) => d.con
 
 ## Latest games
 
+Pick a game to replay it, basket by basket.
+
 <div class="days">${d3.groups(latest, (g) => g.game_date).map(([date, list]) => html`<section class="day">
   <h3>${day(date, {weekday: "long", month: "short", day: "numeric"})}</h3>
   <div class="games">${list.map((g) => {
     const awayWon = g.away_score > g.home_score;
     const extra = [g.season_type === "Regular Season" ? "" : g.season_type, g.periods > 4 ? `${g.periods === 5 ? "" : g.periods - 4}OT` : ""].filter(Boolean).join(" · ");
     const side = (abbr, score, won) => html`<div class=${`gteam${won ? " won" : ""}`}>${logo(abbr, {dark, size: 24})}<span class="gabbr">${abbr}</span><span class="gscore">${score}</span></div>`;
-    return html`<div class="card game">${side(g.away, g.away_score, awayWon)}${side(g.home, g.home_score, !awayWon)}${extra ? html`<div class="gmeta">${extra}</div>` : ""}</div>`;
+    return html`<a class="card game" href=${`./replay?game=${g.game_id}`} title="Replay this game">${side(g.away, g.away_score, awayWon)}${side(g.home, g.home_score, !awayWon)}${extra ? html`<div class="gmeta">${extra}</div>` : ""}</a>`;
   })}</div>
 </section>`)}</div>
 
@@ -181,7 +183,7 @@ for (const c of ["East", "West"]) boards[c].update(standings.filter((d) => d.con
 .days { display: grid; gap: 24px; }
 .day h3 { margin: 0 0 8px; font: 500 13px var(--sans-serif); color: var(--theme-foreground-muted); }
 .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 12px; }
-.game { margin: 0; padding: 12px 16px; display: grid; gap: 4px; transition: border-color 150ms; }
+.game { margin: 0; color: inherit; text-decoration: none; padding: 12px 16px; display: grid; gap: 4px; transition: border-color 150ms; }
 .game:hover { border-color: var(--theme-foreground-faint); }
 .gteam { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; color: var(--theme-foreground-muted); }
 .gteam .gabbr { font-size: 13px; }
