@@ -27,7 +27,7 @@ export function scoreboard(plays, teams, periods) {
   const rows = new Map(everyone.map((d) => {
     const cells = COLUMNS.map((_, k) => html`<td class=${k ? "" : "total"}></td>`);
     const photo = html`<img src=${headshotUrl(d.id, 56)} alt="" loading="lazy" onerror=${(e) => e.target.remove()}>`;
-    return [d.id, {home: d.home, cells, tr: html`<tr><td class="l team"><span class="who"><span class="face" style="--s:24px">${photo}</span>${d.player}</span></td>${cells}</tr>`}];
+    return [d.id, {home: d.home, cells, tr: html`<tr><td class="l team"><span class="who"><span class="face" style="--s:24px">${photo}</span><a class="plink" href=${`./player?id=${d.id}`}>${d.player}</a></span></td>${cells}</tr>`}];
   }));
   const bodies = Object.fromEntries(sides.map((s) => [s, html`<tbody></tbody>`]));
   const none = {pts: 0, reb: 0, ast: 0, fgm: 0, fga: 0, tpm: 0, ftm: 0, fta: 0, stl: 0, blk: 0, tov: 0};

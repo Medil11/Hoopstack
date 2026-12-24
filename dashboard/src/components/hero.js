@@ -11,9 +11,9 @@ export const settle = (el) =>
 // along the bottom edge, and up to three cards on the right. It stays on the page; set() swaps content in place.
 // cards: [{src, round, label, name, value, sub}]: round for a player's face, square for a team logo.
 export function hero({kicker = "", title = "", lede = ""} = {}) {
-  const t = html`<h1 class="hero-title">${title}</h1>`, giant = html`<div class="hero-giant" aria-hidden="true"></div>`;
+  const t = html`<h1 class="hero-title">${title}</h1>`, k = html`<p class="hero-kicker">${kicker}</p>`, l = html`<p class="hero-lede">${lede}</p>`, giant = html`<div class="hero-giant" aria-hidden="true"></div>`;
   const cards = html`<div class="hero-cards"></div>`;
-  const node = html`<section class="hero">${giant}<div class="hero-text"><p class="hero-kicker">${kicker}</p>${t}${lede ? html`<p class="hero-lede">${lede}</p>` : ""}</div>${cards}</section>`;
+  const node = html`<section class="hero">${giant}<div class="hero-text">${k}${t}${l}</div>${cards}</section>`;
 
   function card() {
     const img = html`<img alt="" onerror=${(e) => (e.target.style.visibility = "hidden")}>`;
@@ -31,7 +31,9 @@ export function hero({kicker = "", title = "", lede = ""} = {}) {
 
   return {
     node,
-    set({title: newTitle, giant: g, cards: list = []} = {}) {
+    set({title: newTitle, kicker: newKicker, lede: newLede, giant: g, cards: list = []} = {}) {
+      if (newKicker != null) k.textContent = newKicker;
+      if (newLede != null) l.textContent = newLede;
       if (newTitle != null && newTitle !== t.textContent) (t.textContent = newTitle), settle(t);
       giant.textContent = g ?? "";
       while (cards.children.length > list.length) cards.lastChild.remove();

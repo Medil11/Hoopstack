@@ -6,6 +6,7 @@ export default {
   style: "style.css", // the default theme plus the shared dashboard styles
   pages: [
     {name: "Player leaders", path: "/players"},
+    {name: "Player profile", path: "/player"},
     {name: "Teams", path: "/teams"},
     {name: "Game replay", path: "/replay"},
     {name: "Shot charts", path: "/shots"},

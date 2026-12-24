@@ -36,7 +36,7 @@ const stat = Generators.input(statInput);
 // The leaderboard stays on the page and animates to each new selection
 const N = 20;
 const rows = Array.from({length: N}, (_, k) => {
-  const name = html`<span class="pname"></span>`, team = html`<span class="abbr"></span>`;
+  const name = html`<a class="pname plink"></a>`, team = html`<span class="abbr"></span>`;
   const fill = html`<span></span>`, value = html`<span class="pval"></span>`;
   const node = html`<div class="lrow"><span class="rank">${k + 1}</span><span class="who">${team}${name}</span><span class="bar">${fill}</span>${value}</div>`;
   return {node, name, team, fill, value};
@@ -79,6 +79,7 @@ const top = players.filter((d) => d[stat] != null).sort((a, b) => b[stat] - a[st
     r.node.style.display = d ? "" : "none";
     if (!d) return;
     r.name.textContent = d.player;
+    r.name.href = `./player?id=${d.athlete_id}`;
     r.team.textContent = d.team;
     r.fill.style.width = `${(100 * d[stat]) / max}%`;
     tween(r.value, d[stat], f);

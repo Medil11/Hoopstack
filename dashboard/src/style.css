@@ -145,6 +145,7 @@
 .hero-kicker { margin: 0 0 16px; font-size: 13px; color: #4a5462; }
 .hero .hero-title { margin: 0; max-width: 560px; font: 500 clamp(32px, 3.6vw, 48px)/1.1 var(--serif); letter-spacing: -0.01em; color: #1b1f26; }
 .hero-lede { margin: 16px 0 0; max-width: 480px; font-size: 15px; line-height: 1.5; color: #3f4855; }
+.hero-lede:empty { display: none; }
 .hero-cards { display: grid; gap: 12px; justify-items: end; }
 .hero-card {
   display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 20px; width: min(100%, 360px);
@@ -165,7 +166,7 @@
 @media (prefers-reduced-motion: reduce) { .hero { animation: none; } }
 
 /* Dropdowns and search boxes in the same soft white as the cards */
-.observablehq form select, .observablehq form input[type="search"], .observablehq form input[type="number"] {
+.observablehq form select, .observablehq form input[type="search"], .observablehq form input[type="text"], .observablehq form input[type="number"] {
   background: var(--theme-background-alt); border: 1px solid var(--hairline); border-radius: 10px; box-shadow: var(--lift);
   padding: 6px 10px; font: 13px var(--sans-serif); color: var(--theme-foreground);
 }
@@ -182,3 +183,7 @@
 }
 @keyframes page-out { to { opacity: 0; transform: translateY(-6px); } }
 @keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* A player's name or a game that opens its page */
+a.plink { color: inherit; text-decoration: none; }
+a.plink:hover { text-decoration: underline; text-underline-offset: 3px; }
