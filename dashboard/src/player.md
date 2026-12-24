@@ -4,11 +4,8 @@ toc: false
 ---
 
 ```js
-import {seasonLabel, giantSeason} from "./components/season.js";
-import {tile, logo, headshotUrl} from "./components/ui.js";
-import {hero} from "./components/hero.js";
-
-const banner = hero({kicker: "Player profile"});
+import {seasonLabel} from "./components/season.js";
+import {tile, tween, logo} from "./components/ui.js";
 ```
 
 ```js
@@ -31,7 +28,7 @@ const topScorer = (() => {
 const asked = Number(new URLSearchParams(location.search).get("id"));
 ```
 
-<div class="hero-slot">${banner.node}</div>
+<div class="hero-slot">${card.node}</div>
 
 ```js
 const player = profiles.find((p) => p.id === asked) ?? profiles.find((p) => p.id === topScorer);
@@ -59,7 +56,8 @@ const one = (v) => (v == null ? "—" : v.toFixed(1));
 ```
 
 ```js
-{
+// The header, like a player card: name and bio on the left, the photo standing on the bottom edge on the right
+const card = (() => {
   const p = player, born = p.birth_date ? new Date(p.birth_date + "T12:00") : null;
   const age = born ? Math.floor((Date.now() - born) / (365.2425 * 864e5)) : null;
   const where = [p.birth_city, p.birth_state ?? p.birth_country].filter(Boolean).join(", ");
@@ -68,30 +66,39 @@ const one = (v) => (v == null ? "—" : v.toFixed(1));
     ["Height · weight", p.height_in && `${Math.floor(p.height_in / 12)}′${p.height_in % 12}″${p.weight_lb ? ` · ${p.weight_lb} lb` : ""}`],
     [`Draft ${p.draft_year}`, p.draft_year && `Round ${p.draft_round} · Pick ${p.draft_pick}`]
   ].filter(([, v]) => v);
-  const team = inSeason.at(-1)?.team ?? p.team;
-  banner.set({
-    kicker: ["Player profile", p.team_name, p.jersey ? `#${p.jersey}` : "", p.position].filter(Boolean).join(" · "),
-    lede: html`<dl class="facts">${facts.map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>`,
-    title: p.name,
-    giant: giantSeason(season),
-    cards: [{src: headshotUrl(p.id, 320), round: true, label: `${seasonLabel(season)} · ${team}`, name: p.name, value: avg ? one(avg.pts) : "—", sub: "points per game"}]
-  });
-}
+  const position = {G: "Guard", F: "Forward", C: "Center", PG: "Point guard", SG: "Shooting guard", SF: "Small forward", PF: "Power forward"}[p.position] ?? p.position;
+  const pill = html`<span class="season-pill"></span>`;
+  const stats = ["points", "rebounds", "assists"].map((label) => ({value: html`<b>—</b>`, label}));
+  const photo = html`<img src=${`https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${p.id}.png&w=640&h=467`} alt="" onerror=${(e) => e.target.parentElement.remove()}>`;
+  const node = html`<section class="hero player-card">
+    <div class="card-text">
+      <p class="hero-kicker">${p.team ? logo(p.team) : ""}${[p.team_name, p.jersey ? `#${p.jersey}` : "", position].filter(Boolean).join(" · ")} ${pill}</p>
+      <h1 class="hero-title">${p.name}</h1>
+      <dl class="facts">${facts.map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>
+      <div class="card-stats">${stats.map((d) => html`<div>${d.value}<span>${d.label}</span></div>`)}</div>
+    </div>
+    <div class="cut"><span class="ring"></span>${photo}</div>
+  </section>`;
+  return {node, pill, stats};
+})();
+```
+
+
+```js
+card.pill.textContent = seasonLabel(season);
+for (const [d, k] of d3.zip(card.stats, ["pts", "reb", "ast"])) avg ? tween(d.value, avg[k], (v) => v.toFixed(1)) : (d.value.textContent = "—");
 ```
 
 ```js
-const tiles = {pts: tile("Points"), reb: tile("Rebounds"), ast: tile("Assists"), min: tile("Minutes"), fg: tile("Field goals"), fg3: tile("Threes")};
+const tiles = {min: tile("Minutes"), fg: tile("Field goals"), fg3: tile("Threes")};
 ```
 
 <div class="tiles">${Object.values(tiles).map((t) => t.node)}</div>
 
 ```js
 {
-  const f = (v) => v.toFixed(1);
-  for (const k of ["pts", "reb", "ast", "min"]) {
-    const note = !avg ? "No regular season game" : k === "pts" ? `${avg.games} games, ${avg.starts} starts` : "per game";
-    avg ? tiles[k].set(avg[k], {format: f, note}) : tiles[k].set("—", {note});
-  }
+  if (avg) tiles.min.set(avg.min, {format: (v) => v.toFixed(1), note: `per game · ${avg.games} games, ${avg.starts} starts`});
+  else tiles.min.set("—", {note: "No regular season game"});
   const shoot = (t, v, made, tried) => (v == null ? t.set("—", {note: "No attempt"}) : t.set(v, {format: (x) => `${x.toFixed(1)}%`, note: `${sum(reg, made)} of ${sum(reg, tried)}`}));
   shoot(tiles.fg, avg?.fg, "fgm", "fga");
   shoot(tiles.fg3, avg?.fg3, "fg3m", "fg3a");
@@ -187,19 +194,29 @@ const careerTable = (() => {
 ```
 
 <style>
-/* the hero puts the player first: a big photo, the season smaller */
-.hero { min-height: 340px; }
-.hero-giant { font-size: clamp(72px, 10vw, 144px); }
-.hero-card { grid-template-columns: 136px minmax(0, 1fr); gap: 24px; padding: 20px 24px; }
-.hero-card.round .hero-img, .hero-card .hero-img img { width: 136px; height: 136px; }
-.hero-lede { max-width: none; }
-.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 400px; margin: 0; }
+/* The player card header */
+.player-card { display: grid; grid-template-columns: minmax(0, 1fr) 280px; min-height: 0; padding-bottom: 0; }
+.card-text { padding-bottom: 40px; min-width: 0; }
+.player-card .hero-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.season-pill { padding: 3px 12px; border-radius: 999px; background: var(--theme-foreground); color: #fff; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.player-card .facts { margin-top: 20px; }
+.card-stats { display: flex; gap: 32px; margin-top: 24px; }
+.card-stats b { display: block; font: 600 36px/1.1 var(--sans-serif); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.card-stats span { font-size: 12px; color: #5b6573; }
+.cut { position: relative; align-self: end; height: 300px; }
+.cut .ring { position: absolute; inset: 40px 20px 0; border-radius: 50% 50% 0 0; background: rgba(255, 255, 255, 0.55); }
+.cut img { position: absolute; bottom: 0; left: 50%; translate: -50% 0; height: 100%; max-width: none; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 .facts div { padding: 8px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.6); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7); }
 .facts dt { font-size: 12px; color: #5b6573; }
 .facts dd { margin: 2px 0 0; font-size: 15px; font-weight: 500; color: #1b1f26; white-space: nowrap; }
-@media (max-width: 640px) { .hero-card { grid-template-columns: 96px minmax(0, 1fr); } .hero-card.round .hero-img, .hero-card .hero-img img { width: 96px; height: 96px; } }
+@media (max-width: 860px) {
+  .player-card { grid-template-columns: 1fr; padding-bottom: 0; }
+  .card-text { padding-bottom: 0; }
+  .cut { height: 220px; width: 260px; justify-self: center; margin-top: 16px; }
+}
 .tiles { grid-template-columns: repeat(3, 1fr); }
-@media (max-width: 640px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .tiles { grid-template-columns: 1fr; } }
 .log td, .log th { white-space: nowrap; }
 .log td { vertical-align: middle; }
 .who { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }

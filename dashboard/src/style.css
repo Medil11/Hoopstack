@@ -145,7 +145,6 @@
 .hero-kicker { margin: 0 0 16px; font-size: 13px; color: #4a5462; }
 .hero .hero-title { margin: 0; max-width: 560px; font: 500 clamp(32px, 3.6vw, 48px)/1.1 var(--serif); letter-spacing: -0.01em; color: #1b1f26; }
 .hero-lede { margin: 16px 0 0; max-width: 480px; font-size: 15px; line-height: 1.5; color: #3f4855; }
-.hero-lede:empty { display: none; }
 .hero-cards { display: grid; gap: 12px; justify-items: end; }
 .hero-card {
   display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 20px; width: min(100%, 360px);
