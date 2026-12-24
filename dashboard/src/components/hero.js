@@ -33,7 +33,7 @@ export function hero({kicker = "", title = "", lede = ""} = {}) {
     node,
     set({title: newTitle, kicker: newKicker, lede: newLede, giant: g, cards: list = []} = {}) {
       if (newKicker != null) k.textContent = newKicker;
-      if (newLede != null) l.textContent = newLede;
+      if (newLede != null) l.replaceChildren(newLede); // text, or a node
       if (newTitle != null && newTitle !== t.textContent) (t.textContent = newTitle), settle(t);
       giant.textContent = g ?? "";
       while (cards.children.length > list.length) cards.lastChild.remove();

@@ -29,15 +29,12 @@ const topScorer = (() => {
   return d3.greatest(points, (d) => d[1])[0];
 })();
 const asked = Number(new URLSearchParams(location.search).get("id"));
-const byName = new Map(profiles.map((p) => [p.name, p]));
-const pickInput = Inputs.text({placeholder: "Find a player…", datalist: profiles.map((p) => p.name), submit: "Show", width: 240});
-const pick = Generators.input(pickInput);
 ```
 
 <div class="hero-slot">${banner.node}</div>
 
 ```js
-const player = byName.get(pick) ?? profiles.find((p) => p.id === (asked || topScorer)) ?? profiles.find((p) => p.id === topScorer);
+const player = profiles.find((p) => p.id === asked) ?? profiles.find((p) => p.id === topScorer);
 history.replaceState(null, "", `?id=${player.id}`); // the address bar always links to the player shown
 const all = gamesOf(player.id);
 const seasons = [...new Set(all.map((d) => d.g.season))].sort((a, b) => b - a);
@@ -45,7 +42,7 @@ const seasonInput = Inputs.radio(seasons, {format: seasonLabel, value: seasons[0
 const season = Generators.input(seasonInput);
 ```
 
-<div class="controls">${pickInput}<div class="pills">${seasonInput}</div></div>
+<div class="controls"><div class="pills">${seasonInput}</div></div>
 
 ```js
 const sum = (v, k) => d3.sum(v, (d) => d[k]);
@@ -66,18 +63,18 @@ const one = (v) => (v == null ? "—" : v.toFixed(1));
   const p = player, born = p.birth_date ? new Date(p.birth_date + "T12:00") : null;
   const age = born ? Math.floor((Date.now() - born) / (365.2425 * 864e5)) : null;
   const where = [p.birth_city, p.birth_state ?? p.birth_country].filter(Boolean).join(", ");
-  const bio = [
-    where ? `Born in ${where}` : "", age ? `${age} years old` : "",
-    p.height_in ? `${Math.floor(p.height_in / 12)}′${p.height_in % 12}″${p.weight_lb ? `, ${p.weight_lb} lb` : ""}` : "",
-    p.draft_year ? `${p.draft_year} draft, round ${p.draft_round}, pick ${p.draft_pick}` : ""
-  ].filter(Boolean);
+  const facts = [
+    ["Born", where], ["Age", age && `${age} years`],
+    ["Height · weight", p.height_in && `${Math.floor(p.height_in / 12)}′${p.height_in % 12}″${p.weight_lb ? ` · ${p.weight_lb} lb` : ""}`],
+    [`Draft ${p.draft_year}`, p.draft_year && `Round ${p.draft_round} · Pick ${p.draft_pick}`]
+  ].filter(([, v]) => v);
   const team = inSeason.at(-1)?.team ?? p.team;
   banner.set({
     kicker: ["Player profile", p.team_name, p.jersey ? `#${p.jersey}` : "", p.position].filter(Boolean).join(" · "),
-    lede: bio.join(" · "),
+    lede: html`<dl class="facts">${facts.map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>`,
     title: p.name,
     giant: giantSeason(season),
-    cards: [{src: headshotUrl(p.id), round: true, label: `${seasonLabel(season)} · ${team}`, name: p.name, value: avg ? one(avg.pts) : "—", sub: "points per game"}]
+    cards: [{src: headshotUrl(p.id, 320), round: true, label: `${seasonLabel(season)} · ${team}`, name: p.name, value: avg ? one(avg.pts) : "—", sub: "points per game"}]
   });
 }
 ```
@@ -190,6 +187,17 @@ const careerTable = (() => {
 ```
 
 <style>
+/* the hero puts the player first: a big photo, the season smaller */
+.hero { min-height: 340px; }
+.hero-giant { font-size: clamp(72px, 10vw, 144px); }
+.hero-card { grid-template-columns: 136px minmax(0, 1fr); gap: 24px; padding: 20px 24px; }
+.hero-card.round .hero-img, .hero-card .hero-img img { width: 136px; height: 136px; }
+.hero-lede { max-width: none; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 400px; margin: 0; }
+.facts div { padding: 8px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.6); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7); }
+.facts dt { font-size: 12px; color: #5b6573; }
+.facts dd { margin: 2px 0 0; font-size: 15px; font-weight: 500; color: #1b1f26; white-space: nowrap; }
+@media (max-width: 640px) { .hero-card { grid-template-columns: 96px minmax(0, 1fr); } .hero-card.round .hero-img, .hero-card .hero-img img { width: 96px; height: 96px; } }
 .tiles { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 640px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
 .log td, .log th { white-space: nowrap; }
